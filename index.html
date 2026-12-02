@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Math Skill Web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient tutor's workbench; calm, encouraging, exact.
+   IDEA: the whole of mathematics chalked on one lecture-hall board (dark) or inked on graph paper (light).
+   PICTURE: a radial skill web; seven branches grow outward from counting, ring by ring, to research math.
+   COLOUR and TYPE: slate-green chalkboard / white graph paper, seven chalk/ink branch colours; Kalam titles, Atkinson Hyperlegible text.
+   LAYOUT: thin header, the web fills the screen, a side panel (bottom sheet on phones), checkpoints in a focused sheet. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbfbf7,#1d2b25);--ink:light-dark(#1b2230,#eef1ea);--muted:light-dark(#5b6475,#a9b8ae);
+ --panel:light-dark(#ffffff,#22332c);--line:light-dark(#e1e5ea,#36493f);--soft:light-dark(#f2f4f7,#2a3d34);
+ --btn:light-dark(#1b2230,#eef1ea);--btnink:light-dark(#ffffff,#1d2b25);--ok:light-dark(#2b8a3e,#9be08a);--bad:light-dark(#c92a2a,#ff9b9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}
+.app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+h1{font:700 26px/1.05 Kalam,cursive;margin:0;white-space:nowrap}
+.sub{color:var(--muted);font-size:14px;margin-inline-end:auto}
+.search{position:relative;flex:0 1 300px}
+.search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.results{position:absolute;inset-inline:0;top:46px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;z-index:20;max-height:60vh;overflow:auto}
+.results button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;padding:10px 12px;border:0;background:none;min-height:44px}
+.results button:hover,.results button.on{background:var(--soft)}
+.sync{font-size:13px;color:var(--muted);white-space:nowrap}
+#acctBtn,#setBtn{min-height:40px;padding:0 12px}
+a.btn{color:inherit}
+@media(max-width:1420px){.sub{display:none}}
+@media(max-width:1100px){.sync{display:none}}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.stage{position:relative;min-height:0;overflow:hidden;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.stage canvas.drag{cursor:grabbing}
+.zoom{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700}
+.hint{position:absolute;inset-inline-start:66px;bottom:16px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:calc(100% - 90px)}
+aside{border-inline-start:1px solid var(--line);background:var(--panel);overflow:auto;padding:18px 18px 40px}
+h2{font:700 30px/1.08 Kalam,cursive;margin:6px 0 8px;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 9px;border-radius:99px;background:var(--soft)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid currentColor}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:14px 0 10px}
+.seg button{border:0;background:none;min-height:44px;font-size:14px;padding:4px}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700}
+.btn.pri{background:var(--btn);color:var(--btnink);border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:32px}
+.list{list-style:none;margin:0;padding:0}
+.list li button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;padding:7px 4px;min-height:40px;border-radius:8px}
+.list li button:hover{background:var(--soft)}
+.books li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.bars .b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;margin:8px 0}
+.track{grid-column:1/-1;height:8px;border-radius:9px;background:var(--soft);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.big{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+.big div{font-size:13px;color:var(--muted)}
+.big b{display:block;font-size:28px;color:var(--ink);line-height:1.1}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;background:var(--bg)}
+select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--ok);color:var(--btnink)}
+.list li button.flash{background:var(--soft);outline:3px solid #4dabf7}
+details summary{cursor:pointer;padding:6px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:10px 14px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:60;box-shadow:0 10px 30px #0004}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
+main{position:relative}
+#page{position:absolute;inset:0;overflow:auto;background:var(--bg);z-index:6}
+.pg{max-width:860px;margin:0 auto;padding:22px clamp(16px,4vw,40px) 90px}
+.pg h1{font:700 clamp(32px,5vw,44px)/1.08 Kalam,cursive;margin:10px 0 10px;text-wrap:balance}
+.pg h2{font:700 25px/1.15 Kalam,cursive;margin:34px 0 10px}
+.pg h2 a{color:inherit}
+.pg h3{font:700 21px/1.2 Kalam,cursive;margin:24px 0 8px}
+.pg .txt{white-space:normal}.txt p{margin:.35em 0}
+.crumbs{font-size:14px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}.crumbs a{color:inherit}
+.lead{font-size:18px}
+.lrow{display:flex;gap:10px;align-items:center;padding:8px 4px;border-radius:8px;color:inherit;text-decoration:none;min-height:44px}.lrow:hover{background:var(--soft)}
+a.chip{text-decoration:none;color:inherit}a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}a.btn.pri{color:var(--btnink)}
+input.ans{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel);font:16px/1 ui-monospace,Menlo,Consolas,monospace;margin:6px 0 2px}
+.prev{min-height:30px;padding:4px 2px;color:var(--muted)}
+.choices{display:grid;gap:8px;margin:10px 0 12px}
+.choice{text-align:start;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;min-height:44px}
+.choice[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}.choice p{margin:0}
+.tbl{border-collapse:collapse;margin:8px 0;font-size:15px}.tbl td,.tbl th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.tabs{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line);margin:14px 0 0}
+.tabs a{padding:6px 14px;border-radius:99px;background:var(--soft);color:inherit;text-decoration:none;font-size:14px;min-height:36px;display:inline-flex;align-items:center}
+.pnav{display:flex;justify-content:space-between;gap:10px;margin-top:44px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--muted);vertical-align:middle;white-space:nowrap}
+.pg ul{padding-inline-start:1.3em}.pg ul.list{padding:0}
+.pg .card{margin:20px 0}
+/* dialogs */
+.veil{position:fixed;inset:0;background:#0008;z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:4vh 12px}
+.sheet{background:var(--panel);width:min(780px,100%);border-radius:16px;padding:22px clamp(16px,3vw,32px) 32px;box-shadow:0 20px 60px #0006}
+.sheet-h{display:flex;gap:12px;align-items:flex-start}
+.sheet-h h2{margin-inline-end:auto}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:22px;flex:none}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;font-size:13px}
+.steps span{padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.steps span.on{background:var(--btn);color:var(--btnink)}
+.sec{margin-top:22px}
+.sec>h3{margin:0 0 8px;font:700 22px/1.1 Kalam,cursive}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--bg)}
+.sol{border-inline-start:4px solid var(--line);padding:4px 0 4px 12px;margin-top:10px}
+.ex-h{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:6px}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.pill.right{background:var(--ok);color:var(--btnink)}.pill.wrong{background:var(--bad);color:var(--btnink)}
+.kids{margin-inline-start:clamp(8px,3vw,22px);border-inline-start:2px dashed var(--line);padding-inline-start:clamp(8px,2vw,14px)}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);font-size:16px;resize:vertical;margin:8px 0}
+.fb{margin-top:8px;font-weight:700}.fb.right{color:var(--ok)}.fb.wrong{color:var(--bad)}
+.think{color:var(--muted);font-style:italic}
+.pass{text-align:center;padding:20px;border-radius:14px;background:var(--soft);margin-top:24px}
+.pass b{font:700 30px Kalam,cursive;display:block}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+@media(max-width:820px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ aside{border-inline-start:0;border-top:1px solid var(--line);max-height:46vh}
+ .sub{display:none}.search{flex:1 1 100%;order:3}
+ .hint{display:none}
+ .veil{padding:0}.sheet{border-radius:0;min-height:100%}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script src="config.js"></script>
+<script>
+window.__texq=[];
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],processEscapes:true},
+ svg:{fontCache:'global'},options:{enableMenu:false},
+ startup:{typeset:false,pageReady(){return MathJax.startup.defaultPageReady().then(()=>{const q=window.__texq.splice(0);if(q.length)MathJax.typesetPromise(q).catch(()=>{})})}}};
+</script>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1><a href="#/" style="color:inherit;text-decoration:none">The Math Skill Web</a></h1>
+ <span class="sub" id="sub">From counting to research mathematics</span>
+ <div class="search"><input id="q" type="search" placeholder="Find a skill or course, e.g. Calculus 2" autocomplete="off" aria-label="Search skills"><div class="results" id="res" hidden></div></div>
+ <span class="sync" id="sync">Loading…</span>
+ <button class="btn" id="acctBtn" hidden>Sign in</button><button class="btn" id="setBtn">Settings</button>
+</header>
+<main>
+ <div class="stage" id="stage">
+  <canvas id="cv" aria-label="Skill web map. Use search or the panel to pick skills."></canvas>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit whole web">⤢</button></div>
+  <div class="hint" id="hint">Drag to pan, scroll or pinch to zoom, tap a topic to open it.</div>
+ </div>
+ <aside id="panel"><p class="muted">Loading the map…</p></aside>
+ <div id="page" hidden></div>
+</main>
+</div>
+<div id="dlgVeil" class="veil" hidden><div class="sheet" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="math.js" onerror="var s=document.createElement('script');s.src='vendor/math.js';document.head.append(s)"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=$('#cv'),ctx=cv.getContext('2d'),stageEl=$('#stage'),panel=$('#panel');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLORS={light:{num:'#a86b00',alg:'#c2185b',geo:'#1f6fb2',ana:'#d9480f',app:'#2b8a3e',sta:'#6741d9',dis:'#0b7285'},
+ dark:{num:'#f6d55c',alg:'#f49ac1',geo:'#7fc8f8',ana:'#ffa94d',app:'#b5e48c',sta:'#c3a6ff',dis:'#66e3d3'}};
+const PAL={light:{bg:'#fbfbf7',grid:'#e4ebf3',grid2:'#cfdbe8',ink:'#1b2230',muted:'#6b7485',band:'rgba(27,34,48,0.035)',edge:'rgba(27,34,48,0.13)',halo:'#fbfbf7'},
+ dark:{bg:'#1d2b25',grid:'rgba(255,255,255,0.025)',grid2:'rgba(255,255,255,0.05)',ink:'#eef1ea',muted:'#a9b8ae',band:'rgba(255,255,255,0.035)',edge:'rgba(238,241,234,0.14)',halo:'#1d2b25'}};
+const STATUS={'':'Not started',l:'Learning',r:'Rusty',m:'Mastered'};
+let D,byId={},kids={},order=[],sectors={},bandR=[],maxR=0,dark=false,P,C;
+let state={s:{},goal:null,cp:{},sp:{},ex:{},ls:{},t:0};
+let sel=null,course=null,hover=null,cam={x:0,y:0,k:0.2},view={w:0,h:0},dpr=1;
+let remote=null,saving=false,again=false;
+
+/* ---------- theme ---------- */
+function theme(){const t=document.documentElement.dataset.theme;dark=t==='dark'?true:t==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches;P=PAL[dark?'dark':'light'];C=COLORS[dark?'dark':'light'];draw()}
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+/* ---------- progress ---------- */
+const LS='mathweb.v1';
+try{const j=localStorage.getItem(LS);if(j)Object.assign(state,JSON.parse(j))}catch(e){}
+for(const k of ['s','cp','sp','ex','ls'])if(!state[k]||typeof state[k]!=='object')state[k]={};
+const st=id=>state.s[id]||'';
+const done=id=>st(id)==='m'||st(id)==='r';
+const ready=id=>!st(id)&&byId[id].pre.every(done);
+let saveT;
+function save(){state.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,700)}
+async function flush(){if(!remote)return;if(saving){again=true;return}saving=true;
+ try{await remote.save(JSON.parse(JSON.stringify(state)));setSync('account')}catch(e){setSync('error')}
+ saving=false;if(again){again=false;flush()}}
+const CFG=window.MATHWEB_CONFIG||{};let sb=null,me=null,lastUid=null;
+function setSync(m){$('#sync').textContent={account:'✓ Saved to your account',error:'Could not reach the server; saved in this browser',local:sb?'Saved in this browser · sign in to sync':'Progress saved in this browser'}[m]||'';
+ const b=$('#acctBtn');b.hidden=!sb;b.textContent=me?'Account':'Sign in'}
+function loadScript(src){return new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.append(t)})}
+function merge(a,b){// a = newer, b = older; keep everything either one has
+ const m=JSON.parse(JSON.stringify(a));for(const k of ['s','cp','sp','ex','ls'])m[k]=m[k]||{};
+ for(const k in (b.ls||{}))if(!(k in m.ls))m.ls[k]=b.ls[k];
+ for(const k in (b.s||{}))if(!(k in m.s))m.s[k]=b.s[k];
+ for(const k in (b.cp||{}))if(!(k in m.cp))m.cp[k]=b.cp[k];
+ for(const k in (b.sp||{}))if(!(k in m.sp))m.sp[k]=b.sp[k];
+ for(const k in (b.ex||{})){const x=m.ex[k],y=b.ex[k];m.ex[k]=x?{...x,best:Math.max(x.best||0,y.best||0)}:y}
+ if(!m.goal)m.goal=b.goal||null;return m}
+function adopt(d){state={s:{...(d.s||{})},goal:d.goal||null,cp:{...(d.cp||{})},sp:{...(d.sp||{})},ex:{...(d.ex||{})},ls:{...(d.ls||{})},t:d.t||Date.now()};try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}renderPanel();draw()}
+async function initAccount(){
+ if(!CFG.supabaseUrl||!CFG.supabaseKey){setSync('local');return}
+ try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js')}catch(e){}
+ if(!window.supabase||!window.supabase.createClient){setSync('local');return}
+ sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey);setSync('local');
+ sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onSession(session),0)});
+ try{const {data}=await sb.auth.getSession();onSession(data.session)}catch(e){}
+}
+async function onSession(session){
+ const u=session&&session.user;if((u?u.id:null)===lastUid)return;lastUid=u?u.id:null;me=u?{id:u.id,email:u.email}:null;
+ if(!u){remote=null;setSync('local');return}
+ remote={save:async d=>{const {error}=await sb.from('progress').upsert({user_id:u.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}};
+ const {data,error}=await sb.from('progress').select('data').eq('user_id',u.id).maybeSingle();
+ if(error){setSync('error');return}
+ const d=data&&data.data;
+ if(d){const m=(d.t||0)>(state.t||0)?merge(d,state):merge(state,d);adopt(m);flush();route()}else if(state.t)flush();
+ setSync('account')}
+
+/* ---------- graph + layout ---------- */
+function ancestors(id,acc=new Set()){for(const p of byId[id].pre)if(!acc.has(p)){acc.add(p);ancestors(p,acc)}return acc}
+function key(n){return n.stage*1000+n.ld*10+order.indexOf(n.branch)}
+function layout(){
+ order=D.branches.map(b=>b.id);
+ for(const n of D.nodes){byId[n.id]=n;kids[n.id]=[]}
+ for(const n of D.nodes)for(const p of n.pre)kids[p].push(n.id);
+ const ld=id=>{const n=byId[id];if(n.ld!=null)return n.ld;let v=0;for(const p of n.pre)if(byId[p].stage===n.stage)v=Math.max(v,ld(p)+1);return n.ld=v};
+ D.nodes.forEach(n=>ld(n.id));
+ const cnt={};D.nodes.forEach(n=>cnt[n.branch]=(cnt[n.branch]||0)+1);
+ const wts=order.map(b=>cnt[b]+8),tot=wts.reduce((a,b)=>a+b,0),gap=0.045,big=0.2,avail=Math.PI*2-gap*(order.length-1)-big;
+ let a=-Math.PI/2+big/2;
+ order.forEach((b,i)=>{const w=wts[i]/tot*avail;sectors[b]={a0:a,a1:a+w};a+=w+gap});
+ const RING=105,PAD=120;let r=170;
+ for(let s=0;s<D.stages.length;s++){const ns=D.nodes.filter(n=>n.stage===s),m=Math.max(0,...ns.map(n=>n.ld));bandR[s]={r0:r-PAD/2,r1:r+m*RING+PAD/2,base:r};
+  for(let l=0;l<=m;l++)for(const b of order){
+   const cell=ns.filter(n=>n.ld===l&&n.branch===b);if(!cell.length)continue;
+   const sc=sectors[b],mid=(sc.a0+sc.a1)/2;
+   cell.forEach(n=>{let sx=0,sy=0;for(const p of n.pre){sx+=Math.cos(byId[p].th);sy+=Math.sin(byId[p].th)}let t=n.pre.length?Math.atan2(sy,sx):mid;while(t<sc.a0-Math.PI)t+=2*Math.PI;while(t>sc.a0+Math.PI)t-=2*Math.PI;n.pm=t});
+   cell.sort((x,y)=>x.pm-y.pm);
+   const w=sc.a1-sc.a0,mg=Math.min(0.06,w*0.1);
+   cell.forEach((n,i)=>{n.th=cell.length===1?Math.min(sc.a1-mg-w*0.15,Math.max(sc.a0+mg+w*0.15,n.pm)):sc.a0+mg+(i+0.5)/cell.length*(w-2*mg);
+    n.r=r+l*RING+(cell.length>=3&&i%2?34:0);n.x=n.r*Math.cos(n.th);n.y=n.r*Math.sin(n.th)});
+  }
+  r=r+m*RING+PAD+40;
+ }
+ maxR=r;
+}
+
+/* ---------- canvas ---------- */
+function resize(){const b=stageEl.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);view={w:b.width,h:b.height};cv.width=Math.round(b.width*dpr);cv.height=Math.round(b.height*dpr);draw()}
+const ro=new ResizeObserver(()=>{const first=!view.w;resize();if(first&&D)fit(false)});ro.observe(stageEl);
+function fit(anim=true){const k=Math.min(view.w,view.h)/(2*(maxR+120));go({x:view.w/2,y:view.h/2,k},anim)}
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
+function wrap(t,max){const w=t.split(' '),L=[];let c='';for(const x of w){const tryc=c?c+' '+x:x;if(ctx.measureText(tryc).width>max&&c){L.push(c);c=x}else c=tryc}if(c)L.push(c);return L.slice(0,3)}
+function paint(){
+ if(!D||!P)return;const {w,h}=view,k=cam.k;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=P.bg;ctx.fillRect(0,0,w,h);
+ // graph paper grid
+ const sp=k>0.35?40:200,x0=-cam.x/k,y0=-cam.y/k,x1=(w-cam.x)/k,y1=(h-cam.y)/k;
+ if(sp*k>7){ctx.lineWidth=1;for(let gx=Math.floor(x0/sp)*sp;gx<x1;gx+=sp){const X=Math.round(gx*k+cam.x)+.5;ctx.strokeStyle=Math.round(gx/sp)%5?P.grid:P.grid2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,h);ctx.stroke()}
+  for(let gy=Math.floor(y0/sp)*sp;gy<y1;gy+=sp){const Y=Math.round(gy*k+cam.y)+.5;ctx.strokeStyle=Math.round(gy/sp)%5?P.grid:P.grid2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(w,Y);ctx.stroke()}}
+ ctx.setTransform(dpr*k,0,0,dpr*k,dpr*cam.x,dpr*cam.y);
+ bandR.forEach((b,i)=>{if(i%2)return;ctx.beginPath();ctx.arc(0,0,b.r1,0,7);ctx.arc(0,0,Math.max(0,b.r0),7,0,true);ctx.fillStyle=P.band;ctx.fill()});
+ const goalSet=course?new Set(course.topics):state.goal&&byId[state.goal]?new Set([state.goal,...ancestors(state.goal)]):null;
+ const focus=sel?new Set([sel,...byId[sel].pre,...kids[sel]]):null;
+ const alphaOf=id=>goalSet&&!goalSet.has(id)?0.22:1;
+ // edges
+ ctx.lineCap='round';
+ const drawEdge=(p,c,col,lw)=>{const m=(p.r+c.r)/2;ctx.strokeStyle=col;ctx.lineWidth=lw/k;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.bezierCurveTo(m*Math.cos(p.th),m*Math.sin(p.th),m*Math.cos(c.th),m*Math.sin(c.th),c.x,c.y);ctx.stroke()};
+ const hot=[];
+ for(const c of D.nodes){
+  if(!c.pre.length){ctx.strokeStyle=P.edge;ctx.lineWidth=1/k;ctx.globalAlpha=alphaOf(c.id);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(c.x,c.y);ctx.stroke()}
+  for(const pid of c.pre){const p=byId[pid];
+   if(focus&&(c.id===sel||pid===sel)){hot.push([p,c]);continue}
+   const inGoal=goalSet&&goalSet.has(c.id)&&goalSet.has(pid);
+   ctx.globalAlpha=(goalSet&&!inGoal?0.25:1)*(k<0.3&&!inGoal&&!(done(pid)&&done(c.id))?0.55:1);
+   drawEdge(p,c,done(pid)&&done(c.id)?C[c.branch]+'aa':inGoal?C[c.branch]+'cc':P.edge,inGoal?2:1.2)}}
+ ctx.globalAlpha=1;
+ for(const [p,c] of hot)drawEdge(p,c,c.id===sel?C[p.branch]:C[c.branch],3);
+ // hub
+ ctx.fillStyle=P.ink;ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();
+ // nodes
+ const R=Math.max(10,5/k);
+ for(const n of D.nodes){
+  const s=st(n.id),col=C[n.branch],rd=ready(n.id);
+  ctx.globalAlpha=alphaOf(n.id)*(s||rd?1:0.5);
+  ctx.beginPath();ctx.arc(n.x,n.y,R,0,7);
+  ctx.fillStyle=s==='m'?col:s==='r'?col+'66':P.bg;ctx.fill();
+  ctx.lineWidth=(s==='l'?4:2.2)/k*Math.min(1.6,Math.max(.8,k*2));ctx.strokeStyle=col;
+  if(s==='r')ctx.setLineDash([4/k*Math.max(1,k*2),3/k*Math.max(1,k*2)]);ctx.stroke();ctx.setLineDash([]);
+  if(s==='l'){ctx.beginPath();ctx.arc(n.x,n.y,R*0.38,0,7);ctx.fillStyle=col;ctx.fill()}
+  if(rd){ctx.globalAlpha=alphaOf(n.id)*0.35;ctx.beginPath();ctx.arc(n.x,n.y,R+6/k*Math.max(1,k*1.5),0,7);ctx.strokeStyle=col;ctx.lineWidth=2/k;ctx.stroke()}
+  if(state.cp[n.id]){ctx.globalAlpha=alphaOf(n.id);ctx.fillStyle=P.ink;ctx.beginPath();ctx.arc(n.x+R*0.8,n.y-R*0.8,R*0.38,0,7);ctx.fill()}
+  if(n.id===sel||n.id===state.goal){ctx.globalAlpha=1;ctx.strokeStyle=P.ink;ctx.lineWidth=2.5/k;ctx.beginPath();ctx.arc(n.x,n.y,R+9/k,0,7);ctx.stroke()}
+ }
+ // skill dots around each topic
+ if(k>=0.6)for(const n of D.nodes){const m=n.subs.length,rr=R*2.05,dr=Math.max(2.2/k,R*0.17),col=C[n.branch];
+  ctx.globalAlpha=alphaOf(n.id);ctx.lineWidth=1.2/k;ctx.strokeStyle=col;
+  for(let i=0;i<m;i++){const a=-Math.PI/2+i*2*Math.PI/m,x=n.x+rr*Math.cos(a),y=n.y+rr*Math.sin(a);ctx.beginPath();ctx.arc(x,y,dr,0,7);
+   if(state.sp[n.id+'/'+n.subs[i].k]){ctx.fillStyle=col;ctx.fill()}else ctx.stroke()}}
+ ctx.globalAlpha=1;
+ // screen-space text
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.lineJoin='round';
+ const S=(x,y)=>[x*k+cam.x,y*k+cam.y];
+ ctx.font='700 13px "Atkinson Hyperlegible",sans-serif';
+ bandR.forEach((b,i)=>{const [x,y]=S(0,-(b.base-30));if(y<-20||y>h+20)return;ctx.lineWidth=5;ctx.strokeStyle=P.halo;ctx.strokeText(D.stages[i],x,y);ctx.fillStyle=P.muted;ctx.fillText(D.stages[i],x,y)});
+ ctx.font='700 '+Math.round(Math.max(14,Math.min(22,k*60)))+'px "Atkinson Hyperlegible",sans-serif';
+ for(const b of D.branches){const sc=sectors[b.id],m=(sc.a0+sc.a1)/2,[x,y]=S((maxR-40)*Math.cos(m),(maxR-40)*Math.sin(m));ctx.lineWidth=6;ctx.strokeStyle=P.halo;ctx.strokeText(b.name,x,y);ctx.fillStyle=C[b.id];ctx.fillText(b.name,x,y)}
+ const showAll=k>=0.42;ctx.font='13px "Atkinson Hyperlegible",sans-serif';ctx.textBaseline='top';
+ const rs=Math.max(10*k,5);
+ for(const n of D.nodes){
+  const imp=n.id===sel||n.id===hover||n.id===state.goal||(focus&&focus.has(n.id));
+  if(!showAll&&!imp)continue;
+  const [x,y]=S(n.x,n.y);if(x<-120||x>w+120||y<-60||y>h+60)continue;
+  ctx.globalAlpha=imp?1:alphaOf(n.id)*(st(n.id)||ready(n.id)?1:0.75);
+  ctx.font=(imp?'700 ':'')+'13px "Atkinson Hyperlegible",sans-serif';
+  const L=wrap(n.name,Math.max(110,Math.min(170,k*180))),off=k>=0.6?rs*1.4+6:0;
+  L.forEach((t,i)=>{const yy=y+rs+6+off+i*15;ctx.lineWidth=4;ctx.strokeStyle=P.halo;ctx.strokeText(t,x,yy);ctx.fillStyle=P.ink;ctx.fillText(t,x,yy)});
+ }
+ ctx.globalAlpha=1;ctx.textBaseline='alphabetic';
+ ctx.font='700 12px "Atkinson Hyperlegible",sans-serif';const [hx,hy]=S(0,0);ctx.fillStyle=P.bg;ctx.fillText(k>0.25?'START':'',hx,hy+4);
+}
+
+/* ---------- camera + input ---------- */
+let anim=0;
+function go(t,animate=true){cancelAnimationFrame(anim);if(!animate||reduce){cam=t;draw();return}
+ const f={...cam},t0=performance.now();const step=now=>{const u=Math.min(1,(now-t0)/450),e=1-Math.pow(1-u,3);
+  const k=f.k*Math.pow(t.k/f.k,e);const cx=(view.w/2-f.x)/f.k+((view.w/2-t.x)/t.k-(view.w/2-f.x)/f.k)*e,cy=(view.h/2-f.y)/f.k+((view.h/2-t.y)/t.k-(view.h/2-f.y)/f.k)*e;
+  cam={k,x:view.w/2-cx*k,y:view.h/2-cy*k};paint();if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function flyTo(id){const n=byId[id],k=Math.max(cam.k,0.85);go({k,x:view.w/2-n.x*k,y:view.h/2-n.y*k})}
+function zoomAt(f,sx,sy){const k=Math.min(3,Math.max(0.06,cam.k*f));const wx=(sx-cam.x)/cam.k,wy=(sy-cam.y)/cam.k;cam={k,x:sx-wx*k,y:sy-wy*k};draw()}
+function pick(sx,sy){let best=null,bd=1e9;const rs=Math.max(10*cam.k,5)+8;for(const n of D.nodes){const dx=n.x*cam.k+cam.x-sx,dy=n.y*cam.k+cam.y-sy,d=dx*dx+dy*dy;if(d<bd){bd=d;best=n}}return best&&bd<=Math.max(rs,14)**2?best.id:null}
+const ptrs=new Map();let drag=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(ptrs.size===1)drag={x:e.offsetX,y:e.offsetY,cx:cam.x,cy:cam.y,moved:false};
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k};drag=null}});
+cv.addEventListener('pointermove',e=>{
+ if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch.k*d/pinch.d/cam.k,(a.x+b.x)/2,(a.y+b.y)/2);return}
+ if(drag){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){cv.classList.add('drag');cam.x=drag.cx+dx;cam.y=drag.cy+dy;draw()}return}
+ const h=D&&pick(e.offsetX,e.offsetY);if(h!==hover){hover=h;cv.style.cursor=h?'pointer':'';draw()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+ if(drag&&!drag.moved&&ptrs.size===0&&D){const id=pick(e.offsetX,e.offsetY);select(id)}
+ if(ptrs.size===0){drag=null;cv.classList.remove('drag')}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null;pinch=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0015)),e.offsetX,e.offsetY)},{passive:false});
+$('#zin').onclick=()=>zoomAt(1.4,view.w/2,view.h/2);$('#zout').onclick=()=>zoomAt(1/1.4,view.w/2,view.h/2);$('#zfit').onclick=()=>fit();
+
+/* ---------- search ---------- */
+const q=$('#q'),res=$('#res');let hits=[],hi=0,IDX=[];
+function buildIndex(){IDX=[];for(const n of D.nodes){IDX.push({t:'t',n,name:n.name,lc:n.name.toLowerCase(),d:n.desc.toLowerCase()});for(const s of n.subs)IDX.push({t:'s',n,s,name:s.n,lc:s.n.toLowerCase(),d:''})}
+ for(const c of D.courses)IDX.push({t:'c',c,name:c.name,lc:c.name.toLowerCase(),d:''})}
+function showHits(){if(!hits.length){res.hidden=true;return}res.hidden=false;
+ res.innerHTML=hits.map((h,i)=>{const col=h.t==='c'?P.ink:C[h.n.branch];const sub=h.t==='c'?'Course · '+h.c.level:h.t==='s'?'Skill in '+h.n.name+(hasC(h.n.id,h.s.k)?' · lesson ready':''):'Topic · '+D.stages[h.n.stage];
+  return `<button data-i="${i}" class="${i===hi?'on':''}"><span class="dot" style="color:${col}"></span><span>${esc(h.name)}<br><span class="small muted">${esc(sub)}</span></span></button>`}).join('')}
+q.addEventListener('input',()=>{const t=q.value.trim().toLowerCase();hi=0;
+ if(!t){hits=[];showHits();return}
+ const sc=h=>{const m=h.lc.startsWith(t)?6:h.lc.includes(t)?4:h.d.includes(t)?1:0;return m?m+(h.t==='c'?1:h.t==='t'?.5:0)+(h.t==='s'&&hasC(h.n.id,h.s.k)?.3:0):0};
+ hits=IDX.map(h=>({h,v:sc(h)})).filter(x=>x.v>=1).sort((a,b)=>b.v-a.v).slice(0,10).map(x=>x.h);showHits()});
+q.addEventListener('keydown',e=>{if(!hits.length)return;if(e.key==='ArrowDown'){hi=(hi+1)%hits.length;showHits();e.preventDefault()}else if(e.key==='ArrowUp'){hi=(hi+hits.length-1)%hits.length;showHits();e.preventDefault()}else if(e.key==='Enter'){pickHit(hits[hi])}else if(e.key==='Escape'){res.hidden=true}});
+res.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickHit(hits[+b.dataset.i])});
+function pickHit(h){res.hidden=true;q.value='';hits=[];q.blur();
+ if(h.t==='c')nav('#/course/'+h.c.id);else if(h.t==='s')nav('#/skill/'+h.n.id+'/'+h.s.k);else nav('#/topic/'+h.n.id)}
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true});
+
+/* ---------- side panel (map view) ---------- */
+const subKey=(n,s)=>n.id+'/'+s.k;
+const passedN=n=>n.subs.filter(s=>state.sp[subKey(n,s)]).length;
+const courseOf=id=>D.courses.find(c=>c.id===id);
+function subOf(key){const i=key.indexOf('/'),n=byId[key.slice(0,i)];if(!n)return null;const s=n.subs.find(x=>x.k===key.slice(i+1));return s?{n,s}:null}
+function cstats(c){let tot=0,ok=0;for(const t of c.topics){const n=byId[t];tot+=n.subs.length;ok+=passedN(n)}return {tot,ok,pct:tot?Math.round(ok/tot*100):0}}
+function select(id){sel=id;renderPanel();draw();panel.scrollTop=0}
+function setStatus(id,v){state.s[id]=v;if(!v)delete state.s[id];save();renderPanel();draw()}
+let undoSnap=null,toastT;
+function toast(msg,canUndo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${canUndo?'<button id="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,6000);
+ if(canUndo)$('#undo').onclick=()=>{if(undoSnap){state=undoSnap;undoSnap=null;save();renderPanel();draw();route()}t.hidden=true}}
+function bulk(ids,v,msg){undoSnap=JSON.parse(JSON.stringify(state));let c=0;for(const id of ids){if(v==='r'&&st(id)==='m')continue;if(st(id)!==v){state.s[id]=v;c++}}save();renderPanel();draw();toast(msg.replace('#',c),true)}
+const fill=(n,s)=>s==='m'?C[n.branch]:s==='r'?C[n.branch]+'66':'transparent';
+const item=(id,extra)=>{const n=byId[id],s=st(id);return `<li><button data-go="${esc(id)}"><span class="dot" style="color:${C[n.branch]};background:${fill(n,s)}"></span><span>${esc(n.name)}<br><span class="small muted">${esc(extra!=null?extra:s?STATUS[s]:ready(id)?'Ready to learn':D.stages[n.stage])}</span></span></button></li>`};
+const bar=(a,b,col)=>`<div class="track"><i style="width:${b?a/b*100:0}%;background:${col}"></i></div>`;
+function roadmap(goal){return [...ancestors(goal),goal].map(i=>byId[i]).sort((a,b)=>key(a)-key(b))}
+function renderPanel(){
+ if(!D)return;
+ if(sel){const n=byId[sel],s=st(sel),anc=ancestors(sel),need=n.pre.filter(p=>!done(p)),pn=passedN(n),rd=readyN(n);
+  panel.innerHTML=`<button class="link small" data-act="back">← Overview</button>
+  <div class="chips" style="margin-top:8px"><span class="chip"><span class="dot" style="color:${C[n.branch]}"></span>${esc(D.branches.find(b=>b.id===n.branch).name)}</span><span class="chip">${esc(D.stages[n.stage])}</span>${state.cp[sel]?'<span class="badge">Checkpoint passed</span>':''}</div>
+  <h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>
+  ${need.length?`<p class="small muted">Not unlocked yet: ${need.length} prerequisite${need.length>1?'s':''} to go (or mark them if you know them).</p>`:''}
+  <div class="seg" role="group" aria-label="Your status">${['','l','r','m'].map(v=>`<button data-st="${v}" aria-pressed="${s===v}">${STATUS[v]}</button>`).join('')}</div>
+  <div class="row"><a class="btn pri" href="#/topic/${n.id}">Open topic page</a><button class="btn" data-act="goal">${state.goal===sel?'Clear goal':'Set as goal'}</button></div>
+  <h3>Skills <span class="muted small">(${pn} of ${n.subs.length} verified${rd?', '+rd+' with lessons':''})</span></h3>${bar(pn,n.subs.length,C[n.branch])}
+  <ul class="list">${n.subs.map(x=>skillRow(n.id,x)).join('')}</ul>
+  ${anc.size?`<p class="small" style="margin-top:16px">Mark all ${anc.size} topics this builds on as <button class="link" data-act="anc-r">Rusty</button> or <button class="link" data-act="anc-m">Mastered</button></p>`:''}
+  ${n.pre.length?`<h3>Builds on</h3><ul class="list">${n.pre.map(p=>item(p)).join('')}</ul>`:''}
+  ${kids[sel].length?`<h3>Unlocks</h3><ul class="list">${kids[sel].map(c=>item(c)).join('')}</ul>`:''}`;
+  return}
+ const tot=D.nodes.length,cm=D.nodes.filter(n=>st(n.id)==='m').length,cr=D.nodes.filter(n=>st(n.id)==='r').length;
+ const nsub=D.nodes.reduce((a,n)=>a+n.subs.length,0),nok=D.nodes.reduce((a,n)=>a+passedN(n),0),nrd=D.nodes.reduce((a,n)=>a+readyN(n),0);
+ const rdy=D.nodes.filter(n=>ready(n.id)).sort((a,b)=>key(a)-key(b));
+ let goalHtml='';
+ if(state.goal&&byId[state.goal]){const rm=roadmap(state.goal),left=rm.filter(n=>!done(n.id)),next=left.filter(n=>ready(n.id)||st(n.id)==='l');
+  goalHtml=`<div class="card"><div class="small muted">Your goal</div><h3 style="margin:2px 0 4px">${esc(byId[state.goal].name)}</h3>
+  <p class="small" style="margin:0 0 6px">${left.length?`${left.length} of ${rm.length} topics left on the path.`:'Every topic on the path is done.'}</p>
+  ${next.length?`<div class="small muted">Do next</div><ul class="list">${next.slice(0,6).map(n=>item(n.id)).join('')}</ul>`:''}
+  <details><summary class="small">Full roadmap in order (${rm.length})</summary><ul class="list">${rm.map(n=>item(n.id)).join('')}</ul></details>
+  <button class="link small" data-act="cleargoal">Clear goal</button></div>`}
+ const lv=['School','Undergraduate','Graduate'];
+ const crow=c=>{const cs=cstats(c);let rd=0;for(const t of c.topics)rd+=readyN(byId[t]);return `<li><a class="lrow" href="#/course/${c.id}" style="display:block"><span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}${rd?` <span class="tag">${rd===cs.tot?'lessons ready':'lessons in progress'}</span>`:''}</span><span class="small muted">${cs.pct}%</span></span>${bar(cs.ok,cs.tot,P.ink)}</a></li>`};
+ panel.innerHTML=`<h2>Your map of mathematics</h2>
+ <p class="muted small" style="margin-top:0">${tot} topics and ${nsub.toLocaleString()} skills, from counting to research math. ${nrd.toLocaleString()} skills have full lessons and practice so far, with more added course by course. Tap a topic on the map, or open a course below.</p>
+ <div class="big"><div><b>${nok}</b>skills verified</div><div><b>${cm}</b>topics mastered</div><div><b>${cr}</b>rusty</div><div><b>${rdy.length}</b>ready</div></div>
+ <h3>Courses</h3>${lv.map((l,i)=>`<details ${i===1?'open':''}><summary class="small" style="min-height:32px">${l} (${D.courses.filter(c=>c.level===l).length})</summary><ul class="list">${D.courses.filter(c=>c.level===l).map(crow).join('')}</ul></details>`).join('')}
+ ${goalHtml||'<p class="small" style="margin-top:16px">Or pick any destination topic (say, Galois theory) and choose <b>Set as goal</b>: the map lights up every topic on the way there, in order.</p>'}
+ <div class="card"><b>Coming back to math?</b><p class="small" style="margin:4px 0 8px">Mark the topics you once learned in one go, then verify the skills with checkpoints and practice finals.</p>
+ <div class="row"><label class="small" for="upto">Everything through</label><select id="upto">${D.stages.map((s,i)=>`<option value="${i}" ${i===4?'selected':''}>${esc(s)}</option>`).join('')}</select>
+ <select id="as" aria-label="Status"><option value="r">as Rusty</option><option value="m">as Mastered</option></select><button class="btn" data-act="bulk">Apply</button></div></div>
+ <h3>By branch</h3><div class="bars">${D.branches.map(b=>{const ns=D.nodes.filter(n=>n.branch===b.id),m=ns.filter(n=>st(n.id)==='m').length,r=ns.filter(n=>st(n.id)==='r').length;
+  return `<div class="b"><span>${esc(b.name)}</span><span class="muted">${m+r} / ${ns.length}</span><div class="track"><i style="width:${m/ns.length*100}%;background:${C[b.id]}"></i><i style="width:${r/ns.length*100}%;background:${C[b.id]}66"></i></div></div>`}).join('')}</div>
+ <h3>Ready to learn next</h3>${rdy.length?`<ul class="list">${rdy.slice(0,10).map(n=>item(n.id)).join('')}</ul>`:'<p class="small muted">Nothing is unlocked right now. Mark a few topics as learned.</p>'}
+ <h3>Reading the map</h3><ul class="list small"><li>Filled: mastered · faded and dashed: rusty · ring with a dot: learning</li><li>Outlined with a halo: ready to learn · faint: locked</li><li>Zoom in to see each topic's skills as small dots around it; filled dots are verified</li></ul>
+ <p style="margin-top:20px"><button class="link small" data-act="reset">Reset all progress</button></p>`;
+}
+panel.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');if(g){select(g.dataset.go);flyTo(g.dataset.go);return}
+ const sb=e.target.closest('[data-st]');if(sb){setStatus(sel,sb.dataset.st);return}
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ if(act==='back'){sel=null;renderPanel();draw()}
+ else if(act==='goal'){state.goal=state.goal===sel?null:sel;save();renderPanel();draw()}
+ else if(act==='cleargoal'){state.goal=null;save();renderPanel();draw()}
+ else if(act==='anc-r'||act==='anc-m')bulk([...ancestors(sel)],act==='anc-r'?'r':'m','Marked # topics');
+ else if(act==='bulk'){const s=+$('#upto').value,v=$('#as').value;bulk(D.nodes.filter(n=>n.stage<=s).map(n=>n.id),v,'Marked # topics')}
+ else if(act==='reset'){undoSnap=JSON.parse(JSON.stringify(state));state={s:{},goal:null,cp:{},sp:{},ex:{},ls:{},t:Date.now()};save();renderPanel();draw();toast('Progress cleared',true)}
+});
+function tex(el){const M=window.MathJax;if(M&&M.typesetPromise)M.typesetPromise([el]).catch(()=>{});else window.__texq.push(el)}
+
+/* ---------- settings & sign-in ---------- */
+const dv=$('#dlgVeil'),dlg=$('#dlg');
+function openDlg(html){dlg.innerHTML=`<div class="sheet-h">${html.head}<button class="x" data-d="close" aria-label="Close">×</button></div>`+html.body;dv.hidden=false;document.body.style.overflow='hidden';const f=dlg.querySelector('input,button');f&&f.focus()}
+function closeDlg(){dv.hidden=true;document.body.style.overflow=''}
+dv.addEventListener('click',e=>{if(e.target===dv)closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dv.hidden)closeDlg()});
+function openSettings(){
+ openDlg({head:'<h2 id="dlgTitle">Settings</h2>',body:`
+ <h3>Your progress</h3>
+ ${sb?(me?`<p class="small">Signed in as <b>${esc(me.email)}</b>. Progress syncs to your account.</p><div class="row"><button class="btn" data-d="signout">Sign out</button><button class="btn" data-d="delete">Delete my saved progress</button></div>`:`<p class="small">You're not signed in, so progress is saved in this browser only.</p><button class="btn pri" data-d="signin">Sign in or create an account</button>`):'<p class="small">Progress is saved in this browser. Download it to move it to another device or keep a backup.</p>'}
+ <p class="small" data-msg hidden></p>
+ <div class="row" style="margin-top:10px"><button class="btn" data-d="export">Download progress file</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Load progress file<input type="file" accept="application/json,.json" data-d="import" hidden></label></div>
+ <h3>Typing answers</h3><p class="small">Use <code>^</code> for powers, <code>*</code> for multiplication when it's ambiguous, and parentheses for function inputs: <code>x^2*e^(3x)</code>, <code>sin(2x)^3</code>, <code>ln|x-1|</code>, <code>arctan(x/2)</code>, <code>sqrt(9-x^2)</code>, <code>pi/4</code>. The preview under the box shows how your answer was read.</p>
+ <p class="small" style="margin-top:18px"><a href="privacy.html">Privacy</a></p>`})}
+function openSignIn(){if(!sb)return;
+ if(me){openSettings();return}
+ openDlg({head:'<h2 id="dlgTitle">Sign in</h2>',body:`<p>Enter your email and we'll send you a sign-in link. New here? The same link creates your account. Any progress already in this browser is kept.</p>
+ <form data-d="otp"><label class="small muted" for="eIn">Email</label><input id="eIn" type="email" required autocomplete="email" class="ans" style="margin:4px 0 12px"><button class="btn pri" type="submit">Email me a link</button></form><p class="small" data-msg hidden></p>
+ <p class="small muted" style="margin-top:14px">We store your email and your progress, nothing else. <a href="privacy.html">Privacy</a></p>`})}
+function msg(t,bad){const m=dlg.querySelector('[data-msg]');if(m){m.hidden=false;m.textContent=t;m.style.color=bad?'var(--bad)':'var(--ok)'}}
+$('#setBtn').onclick=openSettings;$('#acctBtn').onclick=openSignIn;
+dlg.addEventListener('submit',async e=>{e.preventDefault();const email=$('#eIn').value.trim();if(!email)return;
+ msg('Sending…');const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+ error?msg('Could not send the link: '+error.message,true):msg('Check your email for the sign-in link. You can close this.')});
+dlg.addEventListener('change',e=>{if(e.target.dataset.d!=='import')return;const f=e.target.files[0];if(!f)return;
+ f.text().then(t=>{const d=JSON.parse(t);if(!d||typeof d!=='object'||!d.s)throw 0;undoSnap=JSON.parse(JSON.stringify(state));adopt(merge(d,state));save();closeDlg();route();toast('Progress loaded',true)}).catch(()=>toast('That file is not a progress file',false))});
+dlg.addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
+ if(a==='close')closeDlg();
+ else if(a==='signin')openSignIn();
+ else if(a==='signout'){await sb.auth.signOut();closeDlg();toast('Signed out. Progress stays in this browser.',false)}
+ else if(a==='delete'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete for good';return}
+  const {error}=await sb.from('progress').delete().eq('user_id',me.id);error?msg('Could not delete: '+error.message,true):msg('Your saved progress was deleted from the server.')}
+ else if(a==='export'){const blob=new Blob([JSON.stringify(state,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='math-skill-web-progress.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+});
+/* ---------- content (lessons + problem banks) ---------- */
+let CIDX={};const CONTENT={};
+const hasC=(t,k)=>!!(CIDX[t]&&CIDX[t].includes(k));
+const readyN=n=>n.subs.filter(s=>hasC(n.id,s.k)).length;
+async function getJSON(f){for(const p of [f,'content/'+f]){try{const r=await fetch(p);if(r.ok)return await r.json()}catch(e){}}return null}
+async function loadContent(t){if(t in CONTENT)return CONTENT[t];CONTENT[t]=await getJSON(t+'.json');return CONTENT[t]}
+function bankOf(t,k){const c=CONTENT[t];return c&&c.skills[k]?c.skills[k].problems:[]}
+
+/* rich text: **bold**, lists, tables, $math$ */
+function md(t){
+ const lines=String(t||'').split('\n');let h='',i=0;
+ const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+ while(i<lines.length){const ln=lines[i];
+  if(/^\s*\|/.test(ln)){const rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i])){rows.push(lines[i]);i++}
+   const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+   const body=rows.filter((r,j)=>j!==1||!/^[\s|:-]+$/.test(r));
+   h+='<div class="scroll"><table class="tbl">'+body.map((r,j)=>'<tr>'+cells(r).map(c=>j===0?`<th>${inl(c)}</th>`:`<td>${inl(c)}</td>`).join('')+'</tr>').join('')+'</table></div>';continue}
+  if(/^\s*- /.test(ln)){let li='';while(i<lines.length&&/^\s*- /.test(lines[i])){li+=`<li>${inl(lines[i].replace(/^\s*- /,''))}</li>`;i++}h+=`<ul>${li}</ul>`;continue}
+  if(/^\s*\d+\. /.test(ln)){let li='';while(i<lines.length&&/^\s*\d+\. /.test(lines[i])){li+=`<li>${inl(lines[i].replace(/^\s*\d+\. /,''))}</li>`;i++}h+=`<ol>${li}</ol>`;continue}
+  if(!ln.trim()){i++;continue}
+  let p=[];while(i<lines.length&&lines[i].trim()&&!/^\s*(\||- |\d+\. )/.test(lines[i])){p.push(inl(lines[i]));i++}
+  h+=`<p>${p.join('<br>')}</p>`}
+ return h}
+
+/* ---------- answer checking (math.js) ---------- */
+function normIn(s){s=String(s).trim().replace(/[−–]/g,'-').replace(/×|·/g,'*').replace(/÷/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/∞/g,'Infinity');
+ s=s.replace(/\+\s*[cC]\s*$/,'').replace(/^\s*[cC]\s*\+/,'');
+ const F='(sin|cos|tan|sec|csc|cot)',B='(^|[^a-zA-Z])';
+ s=s.replace(new RegExp(B+'ln(?![a-zA-Z])','g'),'$1log').replace(new RegExp(B+'arc'+F,'g'),'$1a$2').replace(new RegExp(B+F+'\\^-1(?![0-9])','g'),'$1a$2');
+ s=s.replace(new RegExp(B+'(a?'+F.slice(1,-1)+'|log)\\^(\\d+)\\s*\\(([^()]*)\\)','g'),'$1($2($4))^$3');
+ s=s.replace(new RegExp(B+'(a?'+F.slice(1,-1)+'|log|sqrt|exp)\\s+([a-z0-9.]+)(?![a-zA-Z0-9.(])','g'),'$1$2($3)');
+ let g=0;while(/\|[^|]*\|/.test(s)&&g++<10)s=s.replace(/\|([^|]*)\|/,'(abs($1))');
+ return s}
+const comp=s=>math.compile(normIn(s));
+function real(v,loose){if(v&&typeof v==='object'){if(math.isComplex(v))return Math.abs(v.im)<1e-9||loose?v.re:NaN;try{v=Number(v)}catch(e){return NaN}}return typeof v==='number'?v:NaN}
+function grade(ans,raw,choice){
+ if(ans.kind==='choice'){if(choice==null)return {err:'Pick an answer first.'};return {ok:choice===ans.correct}}
+ if(ans.kind==='self')return {self:true};
+ const s=String(raw||'').trim();if(!s)return {err:'Type your answer first, or choose "I\'m stuck".'};
+ if(ans.kind==='numdiv'&&/diverg|^div|infinit|^inf|∞/i.test(s))return {ok:ans.value==null};
+ if(ans.kind==='numdiv'&&ans.value==null)return {ok:false};
+ if(ans.kind==='num'||ans.kind==='numdiv'){let v;try{v=real(comp(s).evaluate({}))}catch(e){return {err:'I couldn\'t read that number. Try something like 0.5, 3/4, pi/2 or ln(2).'}}
+  if(!isFinite(v))return {err:'That doesn\'t evaluate to a number.'};return {ok:Math.abs(v-ans.value)<=(ans.tol||1e-4)}}
+ let uc,rc;try{uc=comp(s)}catch(e){return {err:'I couldn\'t read that expression. Use * for multiplication if needed, ^ for powers, and parentheses for function inputs, like sin(2x).'}}
+ rc=math.compile(ans.expr);let ds=[];
+ const pts=ans.pts||[0.23,0.41,0.58,0.72,0.86];
+ for(const loose of [false,true]){ds=[];
+  for(const p of pts){let a,b;try{a=real(uc.evaluate({x:p}),loose);b=real(rc.evaluate({x:p}))}catch(e){return {err:'Your answer should only use the variable x.'}}
+   if(isFinite(a)&&isFinite(b))ds.push([a-b,b])}
+  if(ds.length>=3)break}
+ if(ds.length<3)return {err:'I couldn\'t evaluate that at test points. Check for typos.'};
+ const tol=b=>1e-6*Math.max(1,Math.abs(b));
+ if(ans.kind==='antideriv')return {ok:ds.every(([d,b])=>Math.abs(d-ds[0][0])<=tol(b)+1e-6)};
+ return {ok:ds.every(([d,b])=>Math.abs(d)<=tol(b))}}
+function texOf(s){try{return math.parse(normIn(s)).toTex({parenthesis:'auto',implicit:'hide'})}catch(e){return null}}
+const HINT={antideriv:'Type an expression in x, like x*e^x - e^x or ln|x+1| + 2arctan(x/3). The + C is optional.',expr:'Type an expression in x.',num:'Type a number or an exact value, like 0.6667, 2/3, pi/4 or ln(2).',numdiv:'Type a number or exact value, like 1/2 or pi/4, or type "diverges".'};
+
+/* ---------- problem drawing ---------- */
+function seenGet(){try{return JSON.parse(localStorage.getItem('mathweb.seen')||'{}')}catch(e){return {}}}
+function seenAdd(key,id){const s=seenGet();const a=(s[key]||[]).filter(v=>v!==id);a.push(id);s[key]=a.slice(-80);try{localStorage.setItem('mathweb.seen',JSON.stringify(s))}catch(e){}}
+function pickProblems(src,filt,n,used){const all=bankOf(src.t,src.k);const sn=seenGet()[src.t+'/'+src.k]||[];
+ let c=all.filter(filt);if(!c.length)c=all.slice();
+ const score=p=>(used.has(p.id)?1e6:0)+(sn.includes(p.id)?1e3+sn.indexOf(p.id):0)+Math.random();
+ const pick=c.map(p=>[score(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(x=>x[1]);
+ pick.forEach(p=>{used.add(p.id);seenAdd(src.t+'/'+src.k,p.id)});return pick}
+
+/* ---------- practice engine ---------- */
+const SESS={};let uid=0;const ITEMS=new Map();
+function mkItem(p,label,src,top){const it={id:++uid,p,label,src,top:!!top,status:'open',user:'',choice:null,shown:false,kids:[],err:''};ITEMS.set(it.id,it);return it}
+function resolved(it){return it.status==='right'||(it.status==='wrong'&&it.kids.length>0&&it.kids.every(resolved))}
+function pill(it){return it.status==='right'?'<span class="pill right">Correct</span>':it.status==='wrong'?(resolved(it)?'<span class="pill right">Recovered</span>':'<span class="pill wrong">Missed · 3 more below</span>'):''}
+function itemHTML(it){
+ const a=it.p.ans,auto=!['self','choice'].includes(a.kind);
+ let h=`<div class="box" id="it-${it.id}" data-pid="${esc(it.p.id)}"><div class="ex-h">${esc(it.label)} ${pill(it)}</div><div class="txt">${md(it.p.q)}</div>`;
+ if(it.status==='open'){
+  if(auto){h+=`<label class="small muted" for="in-${it.id}">Your answer</label><input class="ans" id="in-${it.id}" data-in="${it.id}" autocomplete="off" spellcheck="false" value="${esc(it.user)}" placeholder="${a.kind.startsWith('num')?'e.g. 3/4':'e.g. x*e^x - e^x'}"><div class="prev" id="pv-${it.id}"></div><p class="small muted" style="margin:4px 0 10px">${esc(HINT[a.kind]||'')}</p>
+   <div class="row"><button class="btn pri" data-check="${it.id}">Check my answer</button><button class="btn" data-stuck="${it.id}">I'm stuck, show me</button></div>`}
+  else if(a.kind==='choice'){h+=`<div class="choices" role="radiogroup">${a.options.map((o,i)=>`<button class="choice" role="radio" aria-checked="${it.choice===i}" data-pick="${it.id}" data-i="${i}">${md(o)}</button>`).join('')}</div><div class="row"><button class="btn pri" data-check="${it.id}">Check my answer</button></div>`}
+  else if(!it.shown){h+=`<label class="small muted" for="in-${it.id}">Your work (optional)</label><textarea id="in-${it.id}" data-in="${it.id}" placeholder="Work it out on paper or here, then reveal the answer.">${esc(it.user)}</textarea><div class="row"><button class="btn pri" data-done="${it.id}">I'm done, show the answer</button></div>`}
+  else{h+=`<div class="sol"><div class="small muted">Answer</div><div class="txt">${md(a.show)}</div><div class="small muted" style="margin-top:10px">Explanation</div><div class="txt">${md(it.p.sol)}</div></div><p class="small" style="margin:12px 0 6px">Compare with your work. How did you do?</p><div class="row"><button class="btn pri" data-self="right" data-id="${it.id}">I got it right</button><button class="btn" data-self="wrong" data-id="${it.id}">I missed it</button></div>`}
+  if(it.err)h+=`<p class="small fb wrong">${esc(it.err)}</p>`}
+ else{
+  h+=`<p class="fb ${it.status}">${it.status==='right'?'Correct!':it.gaveUp?'Here\'s how it goes.':'Not quite.'}</p>`;
+  if(it.user&&a.kind!=='self'){const tx=auto&&texOf(it.user);h+=`<div class="small muted">Your answer</div><div class="txt">${tx?'\\('+esc(tx)+'\\)':esc(it.user)}</div>`}
+  if(a.kind==='choice'&&it.choice!=null)h+=`<div class="small muted">Your answer</div><div class="txt">${md(a.options[it.choice])}</div>`;
+  h+=`<div class="sol"><div class="small muted">Answer</div><div class="txt">${md(a.show)}</div><div class="small muted" style="margin-top:10px">Explanation</div><div class="txt">${md(it.p.sol)}</div></div>`;
+  if(it.status==='wrong')h+=`<div class="kids"><p class="small muted" style="margin:0 0 6px">Three more of the same kind. Get these and you've got it.</p>${it.kids.map(itemHTML).join('')}</div>`}
+ return h+'</div>'}
+function mark(it,ok,gaveUp){it.status=ok?'right':'wrong';it.gaveUp=!!gaveUp;it.err='';
+ if(!ok){const used=new Set([...ITEMS.values()].filter(x=>x.src.t===it.src.t&&x.src.k===it.src.k).map(x=>x.p.id));
+  const same=p=>p.tier===it.p.tier&&p.type===it.p.type;let ps=pickProblems(it.src,same,3,used);
+  if(ps.length<3)ps=ps.concat(pickProblems(it.src,p=>p.tier===it.p.tier,3-ps.length,used));
+  it.kids=ps.map((p,i)=>mkItem(p,'Practice '+(i+1),it.src))}
+ if(ok&&it.top){const k=it.src.t+'/'+it.src.k;if(!state.sp[k]){state.sp[k]=Date.now();topicDone(it.src.t)}save()}}
+function topicDone(t){const n=byId[t];if(passedN(n)===n.subs.length){state.cp[t]=state.cp[t]||Date.now();state.s[t]='m'}}
+function walk(its,f){for(const it of its){f(it);walk(it.kids,f)}}
+function sessItems(s){return s.kind==='cp'?[s.warm,...(s.lv||[])]:s.items}
+function renderSess(s){const el=document.getElementById('sess-'+s.key);if(!el)return;
+ const fid=document.activeElement&&document.activeElement.id;
+ el.innerHTML=s.kind==='cp'?cpHTML(s):s.kind==='mix'?mixHTML(s):s.kind==='final'?finalHTML(s):extraHTML(s);
+ if(fid){const f=document.getElementById(fid);if(f&&f.tagName==='INPUT'){f.focus();const v=f.value;f.setSelectionRange(v.length,v.length)}}
+ tex(el)}
+function cpHTML(s){const w=s.warm,lvOn=resolved(w),all=lvOn&&s.lv.every(resolved);
+ if(lvOn&&!s.lvShown){s.lvShown=true}
+ if(all&&!s.passed){s.passed=true;const k=s.src.t+'/'+s.src.k;state.sp[k]=state.sp[k]||Date.now();topicDone(s.src.t);save();draw();renderPanel()}
+ const on=i=>i===0?!lvOn:i===1?lvOn&&!all:all;
+ let h=`<div class="steps"><span class="${on(0)?'on':''}">1 · Same level as the examples</span><span class="${on(1)?'on':''}">2 · Three harder</span><span class="${on(2)?'on':''}">3 · Skill verified</span></div>`;
+ h+=`<h3>Your turn</h3>`+itemHTML(w);
+ if(lvOn)h+=`<h3>Level up: three harder problems</h3>`+s.lv.map(itemHTML).join('');
+ if(all){const n=byId[s.src.t];h+=`<div class="pass"><b>Skill verified</b><p>${passedN(n)===n.subs.length?'That completes every skill in '+esc(n.name)+'. The topic is now mastered.':passedN(n)+' of '+n.subs.length+' skills in '+esc(n.name)+' verified.'}</p><div class="row" style="justify-content:center">${nextSkillLink(s.src)}<button class="btn" data-restart="${s.key}">Do another checkpoint</button></div></div>`}
+ return h}
+function nextSkillLink(src){const n=byId[src.t],i=n.subs.findIndex(x=>x.k===src.k),nx=n.subs.slice(i+1).find(x=>!state.sp[src.t+'/'+x.k]&&hasC(src.t,x.k));return nx?`<a class="btn pri" href="#/skill/${src.t}/${nx.k}">Next skill: ${esc(nx.n)}</a>`:`<a class="btn pri" href="#/topic/${src.t}">Back to ${esc(n.name)}</a>`}
+function extraHTML(s){return (s.items.length?s.items.map(itemHTML).join(''):'')+`<div class="row" style="margin-top:10px"><button class="btn" data-extra="${s.key}" data-tier="1">Another problem, same level</button><button class="btn" data-extra="${s.key}" data-tier="2">Another, harder</button></div>`}
+function mixHTML(s){const all=s.items.every(resolved);
+ if(all&&!s.passed){s.passed=true;state.cp[s.t]=Date.now();if(st(s.t)!=='m')state.s[s.t]='m';save();draw();renderPanel()}
+ return s.items.map(itemHTML).join('')+(all?`<div class="pass"><b>Topic checkpoint passed</b><p>${esc(byId[s.t].name)} is marked as mastered.</p><button class="btn" data-restart="${s.key}">Take it again</button></div>`:'')}
+function finalHTML(s){const its=s.items,graded=its.filter(i=>i.status!=='open'),right=its.filter(i=>i.status==='right').length,allG=graded.length===its.length,allR=its.every(resolved);
+ let h=`<div class="steps"><span class="on">Score so far: ${right} right of ${graded.length} answered (${its.length} problems)</span></div>`+its.map(itemHTML).join('');
+ if(allG){if(!s.saved){s.saved=true;const prev=state.ex[s.c];state.ex[s.c]={last:right,best:Math.max(right,prev?prev.best:0),n:its.length,t:Date.now()};save()}
+  const weak=[...new Map(its.filter(i=>i.status==='wrong').map(i=>[i.src.t+'/'+i.src.k,i.src])).values()];
+  h+=`<div class="pass"><b>Score: ${right} / ${its.length}</b><p>${right===its.length?'A perfect paper. Take another to make sure it sticks.':allR?'Every miss has been recovered. Take another final to check it sticks.':'Work through the extra problems under each miss, then take another.'}</p>
+  ${weak.length?`<div class="small muted">Skills to review</div><ul class="list" style="text-align:start">${weak.map(w=>`<li><a class="lrow" href="#/skill/${w.t}/${w.k}"><span class="dot" style="color:${C[byId[w.t].branch]}"></span><span>${esc(byId[w.t].subs.find(x=>x.k===w.k).n)}<br><span class="small muted">${esc(byId[w.t].name)}</span></span></a></li>`).join('')}</ul>`:''}
+  <button class="btn pri" data-restart="${s.key}">Take another practice final</button></div>`}
+ return h}
+function newCp(key,src){const used=new Set();const w=pickProblems(src,p=>p.tier===1,1,used)[0];
+ const lvp=[];const types=new Set();for(let i=0;i<3;i++){const pick=pickProblems(src,p=>p.tier===2&&!types.has(p.type),1,used)[0]||pickProblems(src,p=>p.tier===2,1,used)[0];if(pick){lvp.push(pick);types.add(pick.type)}}
+ return {key,kind:'cp',src,warm:mkItem(w,'Problem',src,false),lv:lvp.map((p,i)=>mkItem(p,'Harder problem '+(i+1),src,false)),passed:false}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const pg=t.closest('#page');if(!pg)return;
+ const g=k=>ITEMS.get(+t.dataset[k]);let it;
+ if(t.dataset.check){it=g('check');const r=grade(it.p.ans,it.user,it.choice);if(r.err){it.err=r.err}else{mark(it,r.ok)}rerenderOf(it)}
+ else if(t.dataset.stuck){it=g('stuck');mark(it,false,true);rerenderOf(it)}
+ else if(t.dataset.done){it=g('done');it.shown=true;rerenderOf(it)}
+ else if(t.dataset.self){it=ITEMS.get(+t.dataset.id);mark(it,t.dataset.self==='right');rerenderOf(it)}
+ else if(t.dataset.pick){it=g('pick');it.choice=+t.dataset.i;it.err='';rerenderOf(it)}
+ else if(t.dataset.extra){const s=SESS[t.dataset.extra];const used=new Set(s.items.map(i=>i.p.id));const p=pickProblems(s.src,q=>q.tier===+t.dataset.tier,1,used)[0];if(p){s.items.push(mkItem(p,(t.dataset.tier==='2'?'Harder problem ':'Problem ')+(s.items.length+1),s.src,false))}renderSess(s)}
+ else if(t.dataset.restart){const s=SESS[t.dataset.restart];delete SESS[s.key];route();}
+ else if(t.dataset.start){const s=SESS[t.dataset.start];s.started=true;renderSess(s)}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.in)return;const it=ITEMS.get(+t.dataset.in);if(!it)return;it.user=t.value;
+ if(t.tagName==='INPUT'&&!it.p.ans.kind.startsWith('num')){clearTimeout(t._pv);t._pv=setTimeout(()=>{const pv=document.getElementById('pv-'+it.id);if(!pv)return;const tx=t.value.trim()&&texOf(t.value);pv.textContent=tx?'\\('+tx+'\\)':'';if(tx)tex(pv)},250)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.in&&e.target.tagName==='INPUT'){const b=document.querySelector(`[data-check="${e.target.dataset.in}"]`);if(b)b.click()}});
+function rerenderOf(it){for(const s of Object.values(SESS)){let hit=false;walk(sessItems(s),x=>{if(x===it)hit=true});if(hit){renderSess(s);return}}}
+
+/* ---------- pages ---------- */
+const pageEl=$('#page');
+function nav(h){if(location.hash===h)route();else location.hash=h}
+function crumbs(parts){return `<nav class="crumbs"><a href="#/">Map</a>${parts.map(([t,h])=>' <span>›</span> '+(h?`<a href="${h}">${esc(t)}</a>`:`<span>${esc(t)}</span>`)).join('')}</nav>`}
+function skillRow(t,s){const k=t+'/'+s.k,v=state.sp[k],c=hasC(t,s.k),n=byId[t];
+ return `<li><a class="lrow" href="#/skill/${t}/${s.k}"><span class="dot" style="color:${C[n.branch]};background:${v?C[n.branch]:'transparent'}"></span><span>${esc(s.n)}<br><span class="small muted">${v?'Verified '+new Date(v).toLocaleDateString():c?'Lesson and practice ready':'Lesson coming soon'}</span></span></a></li>`}
+function showPage(html){pageEl.innerHTML=`<div class="pg">${html}</div>`;pageEl.hidden=false;pageEl.scrollTop=0;document.body.classList.add('paged');tex(pageEl)}
+function hidePage(){pageEl.hidden=true;pageEl.innerHTML='';document.body.classList.remove('paged');renderPanel();draw()}
+async function route(){
+ if(!D)return;const h=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);
+ if(h[0]==='course'&&courseOf(h[1]))return coursePage(courseOf(h[1]));
+ if(h[0]==='topic'&&byId[h[1]])return topicPage(byId[h[1]]);
+ if(h[0]==='skill'&&subOf(h[1]+'/'+h[2]))return skillPage(byId[h[1]],h[2]);
+ if(h[0]==='final'&&courseOf(h[1]))return finalPage(courseOf(h[1]));
+ hidePage()}
+addEventListener('hashchange',route);
+function coursePage(c){const cs=cstats(c),ex=state.ex[c.id];let tot=0,rd=0;for(const t of c.topics){tot+=byId[t].subs.length;rd+=readyN(byId[t])}
+ showPage(crumbs([[c.name]])+`<div class="chips"><span class="chip">${esc(c.level)} course</span></div><h1>${esc(c.name)}</h1>
+ <div class="big"><div><b>${cs.pct}%</b>verified</div><div><b>${cs.ok}</b>of ${cs.tot} skills</div><div><b>${rd}</b>lessons ready</div>${ex?`<div><b>${ex.last}/${ex.n}</b>last final</div><div><b>${ex.best}/${ex.n}</b>best</div>`:''}</div>${bar(cs.ok,cs.tot,P.ink)}
+ <div class="card"><b>Practice final</b><p class="small" style="margin:4px 0 10px">${rd?`10 problems at final-exam difficulty, drawn from ${rd===tot?'every skill in the course':'the '+rd+' skills with lessons so far'}, aimed at the ones you haven't verified. Every miss adds 3 more of the same kind.`:'Available once this course\'s lessons are written.'}</p>${rd?`<a class="btn pri" href="#/final/${c.id}">Take a practice final</a>`:''}</div>
+ ${c.topics.map(t=>{const n=byId[t];return `<div class="sec"><h2><a href="#/topic/${t}">${esc(n.name)}</a> <span class="small muted">${passedN(n)} of ${n.subs.length} verified</span></h2><ul class="list">${n.subs.map(s=>skillRow(t,s)).join('')}</ul></div>`}).join('')}`)}
+async function topicPage(n){const s=st(n.id),rd=readyN(n),inC=D.courses.filter(c=>c.topics.includes(n.id)),key='mix:'+n.id;
+ showPage(crumbs([[n.name]])+`<div class="chips"><span class="chip"><span class="dot" style="color:${C[n.branch]}"></span>${esc(D.branches.find(b=>b.id===n.branch).name)}</span><span class="chip">${esc(D.stages[n.stage])}</span>${state.cp[n.id]?'<span class="badge">Checkpoint passed</span>':''}</div>
+ <h1>${esc(n.name)}</h1><p class="lead">${esc(n.desc)}</p>
+ <div class="seg" role="group" aria-label="Your status">${['','l','r','m'].map(v=>`<button data-tst="${v}" data-t="${n.id}" aria-pressed="${s===v}">${STATUS[v]}</button>`).join('')}</div>
+ <h2>Skills <span class="small muted">${passedN(n)} of ${n.subs.length} verified · ${rd} with lessons</span></h2>${bar(passedN(n),n.subs.length,C[n.branch])}<ul class="list">${n.subs.map(x=>skillRow(n.id,x)).join('')}</ul>
+ ${rd>=2?`<div class="sec"><h2>Topic checkpoint</h2><p class="small muted">Five harder problems mixed across this topic's skills. Every miss adds 3 more of the same kind.</p><div id="sess-${key}">${SESS[key]?'':`<button class="btn pri" data-mix="${n.id}">Start the topic checkpoint</button>`}</div></div>`:''}
+ ${inC.length?`<div class="sec"><h2>Part of these courses</h2><div class="chips">${inC.map(c=>`<a class="chip" href="#/course/${c.id}">${esc(c.name)}</a>`).join('')}</div></div>`:''}
+ ${n.pre.length?`<div class="sec"><h2>Builds on</h2><div class="chips">${n.pre.map(p=>`<a class="chip" href="#/topic/${p}">${esc(byId[p].name)}</a>`).join('')}</div></div>`:''}
+ ${kids[n.id].length?`<div class="sec"><h2>Unlocks</h2><div class="chips">${kids[n.id].map(p=>`<a class="chip" href="#/topic/${p}">${esc(byId[p].name)}</a>`).join('')}</div></div>`:''}
+ <div class="sec"><h2>Books &amp; resources</h2><ul class="list books">${n.books.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></div>`);
+ if(SESS[key]){await loadContent(n.id);renderSess(SESS[key])}}
+async function skillPage(n,k){const sub=n.subs.find(x=>x.k===k),key=n.id+'/'+k,i=n.subs.indexOf(sub),prev=n.subs[i-1],next=n.subs[i+1];
+ const head=crumbs([[n.name,'#/topic/'+n.id],[sub.n]])+`<div class="chips"><a class="chip" href="#/topic/${n.id}"><span class="dot" style="color:${C[n.branch]}"></span>${esc(n.name)}</a><span class="chip">${esc(D.stages[n.stage])}</span>${state.sp[key]?'<span class="badge">Verified</span>':''}</div><h1>${esc(sub.n)}</h1>`;
+ const nav=`<div class="pnav">${prev?`<a class="btn" href="#/skill/${n.id}/${prev.k}">← ${esc(prev.n)}</a>`:'<span></span>'}${next?`<a class="btn" href="#/skill/${n.id}/${next.k}">${esc(next.n)} →</a>`:''}</div>`;
+ if(!hasC(n.id,k)){showPage(head+`<div class="card"><b>The lesson for this skill hasn't been written yet.</b><p class="small" style="margin:6px 0 0">Lessons are being added course by course. In the meantime, the books below cover it, and you can track the topic's status from the <a href="#/topic/${n.id}">topic page</a>.</p></div><div class="sec"><h2>Books</h2><ul class="list books">${n.books.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></div>`+nav);return}
+ showPage(head+'<p class="think">Loading the lesson…</p>');
+ const c=await loadContent(n.id);if(location.hash!=='#/skill/'+n.id+'/'+k)return;
+ if(!c||!c.skills[k]){showPage(head+'<p>The lesson couldn\'t load. Check your connection and reload.</p>');return}
+ const S=c.skills[k],L=S.lesson,ck='cp:'+key,xk='x:'+key;
+ if(!state.ls[key]){state.ls[key]=Date.now();save()}
+ const lesson=`<p class="lead">${md(L.intro)}</p>${L.sections.map(s=>`<div class="sec"><h2>${esc(s.h)}</h2>${md(s.body)}</div>`).join('')}
+ <div class="sec"><h2>Worked examples</h2>${S.examples.map((e,j)=>`<div class="box"><div class="ex-h">Example ${j+1}${j?' · harder':''}</div><div class="txt">${md(e.q)}</div><div class="sol"><div class="small muted">Solution</div><div class="txt">${md(e.sol)}</div></div></div>`).join('')}</div>
+ <div class="sec"><h2>Common mistakes</h2><ul>${L.mistakes.map(m=>`<li>${md(m).replace(/^<p>|<\/p>$/g,'')}</li>`).join('')}</ul></div>
+ <div class="sec"><h2>Remember</h2><div class="box">${md(L.summary)}</div></div>`;
+ showPage(head+`<div class="tabs"><a href="#lesson-top" class="on">Lesson</a><a href="#cp-top">Checkpoint</a><a href="#x-top">Extra practice</a></div><div id="lesson-top"></div>`+lesson+
+  `<div class="sec" id="cp-top"><h2>Checkpoint</h2><p class="small muted">Answers stay hidden until you check your work. A problem at the same level as the examples, then three harder ones. Every miss adds 3 more of the same kind.</p><div id="sess-${ck}"></div></div>
+  <div class="sec" id="x-top"><h2>Extra practice</h2><p class="small muted">As many problems as you want, one at a time.</p><div id="sess-${xk}"></div></div>`+nav);
+ pageEl.querySelectorAll('.tabs a').forEach(a=>a.onclick=ev=>{ev.preventDefault();const t=document.getElementById(a.getAttribute('href').slice(1));t&&t.scrollIntoView({behavior:reduce?'auto':'smooth'})});
+ const src={t:n.id,k};
+ if(!SESS[ck])SESS[ck]=newCp(ck,src);if(!SESS[xk])SESS[xk]={key:xk,kind:'extra',src,items:[]};
+ renderSess(SESS[ck]);renderSess(SESS[xk])}
+async function finalPage(c){const key='final:'+c.id;
+ showPage(crumbs([[c.name,'#/course/'+c.id],['Practice final']])+`<h1>Practice final: ${esc(c.name)}</h1><p class="think">Building your exam…</p>`);
+ const tops=c.topics.filter(t=>readyN(byId[t]));await Promise.all(tops.map(loadContent));if(location.hash!=='#/final/'+c.id)return;
+ if(!SESS[key]){const pool=[];for(const t of tops)for(const s of byId[t].subs)if(hasC(t,s.k))pool.push({t,k:s.k,v:!!state.sp[t+'/'+s.k]});
+  pool.sort((a,b)=>(a.v-b.v)||Math.random()-.5);const chosen=[],seenT=new Map();
+  for(const p of pool){if(chosen.length>=10)break;if((seenT.get(p.t)||0)>=Math.ceil(10/tops.length)+1)continue;chosen.push(p);seenT.set(p.t,(seenT.get(p.t)||0)+1)}
+  for(const p of pool){if(chosen.length>=10)break;if(!chosen.includes(p))chosen.push(p)}
+  chosen.sort((a,b)=>c.topics.indexOf(a.t)-c.topics.indexOf(b.t));
+  const items=chosen.map((p,i)=>{const src={t:p.t,k:p.k},pr=pickProblems(src,q=>q.tier===(i<3?1:2),1,new Set())[0];return mkItem(pr,'Problem '+(i+1)+' · '+byId[p.t].subs.find(x=>x.k===p.k).n,src,true)});
+  SESS[key]={key,kind:'final',c:c.id,items,saved:false}}
+ let tot=0,rd=0;for(const t of c.topics){tot+=byId[t].subs.length;rd+=readyN(byId[t])}
+ showPage(crumbs([[c.name,'#/course/'+c.id],['Practice final']])+`<h1>Practice final: ${esc(c.name)}</h1><p class="small muted">${SESS[key].items.length} problems, easier to harder. Your score counts first tries. Answers stay hidden until you check each one, and every miss adds 3 more of the same kind.${rd<tot?' Covers the '+rd+' of '+tot+' skills that have lessons so far.':''}</p><div id="sess-${key}"></div>`);
+ renderSess(SESS[key])}
+pageEl.addEventListener('click',async e=>{const b=e.target.closest('[data-tst],[data-mix]');if(!b)return;
+ if(b.dataset.tst!==undefined){setStatus(b.dataset.t,b.dataset.tst);route();return}
+ const t=b.dataset.mix,n=byId[t],key='mix:'+t;await loadContent(t);
+ const ks=n.subs.filter(s=>hasC(t,s.k)).map(s=>s.k).sort(()=>Math.random()-.5).slice(0,5);
+ SESS[key]={key,kind:'mix',t,items:ks.map((k,i)=>{const src={t,k},p=pickProblems(src,q=>q.tier===2,1,new Set())[0];return mkItem(p,'Problem '+(i+1)+' · '+n.subs.find(x=>x.k===k).n,src,false)})};
+ renderSess(SESS[key])});
+/* ---------- boot ---------- */
+theme();
+Promise.all([fetch('skills.json').then(r=>r.json()),getJSON('index.json').then(j=>j||{})]).then(([d,ci])=>{D=d;CIDX=ci||{};layout();buildIndex();
+ $('#sub').textContent=`${D.nodes.length} topics and ${D.nodes.reduce((a,n)=>a+n.subs.length,0).toLocaleString()} skills, from counting to research math`;
+ renderPanel();if(view.w)fit(false);draw();route();initAccount();
+}).catch(()=>{panel.innerHTML='<p>The skill map could not load. Reload the page to try again.</p>'});
+}
+</script>
+<script src="tex-svg-full.js" async onerror="var s=document.createElement('script');s.src='vendor/mathjax/tex-svg-full.js';document.head.append(s)"></script>
+</body>
+</html>
