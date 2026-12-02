@@ -166,7 +166,7 @@ window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$
 <div id="dlgVeil" class="veil" hidden><div class="sheet" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"></div></div>
 <div id="toast" class="toast" hidden></div>
 
-<script src="vendor/math.js"></script>
+<script src="math.js" onerror="var s=document.createElement('script');s.src='vendor/math.js';document.head.append(s)"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -485,7 +485,8 @@ dlg.addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(!
 let CIDX={};const CONTENT={};
 const hasC=(t,k)=>!!(CIDX[t]&&CIDX[t].includes(k));
 const readyN=n=>n.subs.filter(s=>hasC(n.id,s.k)).length;
-async function loadContent(t){if(t in CONTENT)return CONTENT[t];try{const r=await fetch('content/'+t+'.json');CONTENT[t]=r.ok?await r.json():null}catch(e){CONTENT[t]=null}return CONTENT[t]}
+async function getJSON(f){for(const p of [f,'content/'+f]){try{const r=await fetch(p);if(r.ok)return await r.json()}catch(e){}}return null}
+async function loadContent(t){if(t in CONTENT)return CONTENT[t];CONTENT[t]=await getJSON(t+'.json');return CONTENT[t]}
 function bankOf(t,k){const c=CONTENT[t];return c&&c.skills[k]?c.skills[k].problems:[]}
 
 /* rich text: **bold**, lists, tables, $math$ */
@@ -695,12 +696,12 @@ pageEl.addEventListener('click',async e=>{const b=e.target.closest('[data-tst],[
  renderSess(SESS[key])});
 /* ---------- boot ---------- */
 theme();
-Promise.all([fetch('skills.json').then(r=>r.json()),fetch('content/index.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,ci])=>{D=d;CIDX=ci||{};layout();buildIndex();
+Promise.all([fetch('skills.json').then(r=>r.json()),getJSON('index.json').then(j=>j||{})]).then(([d,ci])=>{D=d;CIDX=ci||{};layout();buildIndex();
  $('#sub').textContent=`${D.nodes.length} topics and ${D.nodes.reduce((a,n)=>a+n.subs.length,0).toLocaleString()} skills, from counting to research math`;
  renderPanel();if(view.w)fit(false);draw();route();initAccount();
 }).catch(()=>{panel.innerHTML='<p>The skill map could not load. Reload the page to try again.</p>'});
 }
 </script>
-<script src="vendor/mathjax/tex-svg-full.js" async></script>
+<script src="tex-svg-full.js" async onerror="var s=document.createElement('script');s.src='vendor/mathjax/tex-svg-full.js';document.head.append(s)"></script>
 </body>
 </html>
