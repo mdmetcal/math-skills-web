@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Math Skill Web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient tutor's workbench; calm, encouraging, exact.
+   IDEA: the whole of mathematics chalked on one lecture-hall board (dark) or inked on graph paper (light).
+   PICTURE: a radial skill web; seven branches grow outward from counting, ring by ring, to research math.
+   COLOUR and TYPE: slate-green chalkboard / white graph paper, seven chalk/ink branch colours; Kalam titles, Atkinson Hyperlegible text.
+   LAYOUT: thin header, the web fills the screen, a side panel (bottom sheet on phones), checkpoints in a focused sheet. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbfbf7,#1d2b25);--ink:light-dark(#1b2230,#eef1ea);--muted:light-dark(#5b6475,#a9b8ae);
+ --panel:light-dark(#ffffff,#22332c);--line:light-dark(#e1e5ea,#36493f);--soft:light-dark(#f2f4f7,#2a3d34);
+ --btn:light-dark(#1b2230,#eef1ea);--btnink:light-dark(#ffffff,#1d2b25);--ok:light-dark(#2b8a3e,#9be08a);--bad:light-dark(#c92a2a,#ff9b9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}
+.app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+h1{font:700 26px/1.05 Kalam,cursive;margin:0;white-space:nowrap}
+.sub{color:var(--muted);font-size:14px;margin-inline-end:auto}
+.search{position:relative;flex:0 1 300px}
+.search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.results{position:absolute;inset-inline:0;top:46px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;z-index:20;max-height:60vh;overflow:auto}
+.results button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;padding:10px 12px;border:0;background:none;min-height:44px}
+.results button:hover,.results button.on{background:var(--soft)}
+.sync{font-size:13px;color:var(--muted);white-space:nowrap}
+#acctBtn,#setBtn{min-height:40px;padding:0 12px}
+a.btn{color:inherit}
+@media(max-width:1420px){.sub{display:none}}
+@media(max-width:1100px){.sync{display:none}}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.stage{position:relative;min-height:0;overflow:hidden;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.stage canvas.drag{cursor:grabbing}
+.zoom{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:700}
+.hint{position:absolute;inset-inline-start:66px;bottom:16px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:calc(100% - 90px)}
+aside{border-inline-start:1px solid var(--line);background:var(--panel);overflow:auto;padding:18px 18px 40px}
+h2{font:700 30px/1.08 Kalam,cursive;margin:6px 0 8px;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 9px;border-radius:99px;background:var(--soft)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid currentColor}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:14px 0 10px}
+.seg button{border:0;background:none;min-height:44px;font-size:14px;padding:4px}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700}
+.btn.pri{background:var(--btn);color:var(--btnink);border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:32px}
+.list{list-style:none;margin:0;padding:0}
+.list li button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;padding:7px 4px;min-height:40px;border-radius:8px}
+.list li button:hover{background:var(--soft)}
+.books li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.bars .b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;margin:8px 0}
+.track{grid-column:1/-1;height:8px;border-radius:9px;background:var(--soft);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.big{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+.big div{font-size:13px;color:var(--muted)}
+.big b{display:block;font-size:28px;color:var(--ink);line-height:1.1}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;background:var(--bg)}
+select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--ok);color:var(--btnink)}
+.list li button.flash{background:var(--soft);outline:3px solid #4dabf7}
+details summary{cursor:pointer;padding:6px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:10px 14px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:60;box-shadow:0 10px 30px #0004}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
+/* checkpoint sheet */
+.veil{position:fixed;inset:0;background:#0008;z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:4vh 12px}
+.sheet{background:var(--panel);width:min(780px,100%);border-radius:16px;padding:22px clamp(16px,3vw,32px) 32px;box-shadow:0 20px 60px #0006}
+.sheet-h{display:flex;gap:12px;align-items:flex-start}
+.sheet-h h2{margin-inline-end:auto}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:22px;flex:none}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;font-size:13px}
+.steps span{padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.steps span.on{background:var(--btn);color:var(--btnink)}
+.sec{margin-top:22px}
+.sec>h3{margin:0 0 8px;font:700 22px/1.1 Kalam,cursive}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--bg)}
+.sol{border-inline-start:4px solid var(--line);padding:4px 0 4px 12px;margin-top:10px}
+.ex-h{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:6px}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.pill.right{background:var(--ok);color:var(--btnink)}.pill.wrong{background:var(--bad);color:var(--btnink)}
+.kids{margin-inline-start:clamp(8px,3vw,22px);border-inline-start:2px dashed var(--line);padding-inline-start:clamp(8px,2vw,14px)}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);font-size:16px;resize:vertical;margin:8px 0}
+.fb{margin-top:8px;font-weight:700}.fb.right{color:var(--ok)}.fb.wrong{color:var(--bad)}
+.think{color:var(--muted);font-style:italic}
+.pass{text-align:center;padding:20px;border-radius:14px;background:var(--soft);margin-top:24px}
+.pass b{font:700 30px Kalam,cursive;display:block}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+@media(max-width:820px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ aside{border-inline-start:0;border-top:1px solid var(--line);max-height:46vh}
+ .sub{display:none}.search{flex:1 1 100%;order:3}
+ .hint{display:none}
+ .veil{padding:0}.sheet{border-radius:0;min-height:100%}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script src="config.js"></script>
+<script>
+window.__texq=[];
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],processEscapes:true},
+ svg:{fontCache:'global'},options:{enableMenu:false},
+ startup:{typeset:false,pageReady(){return MathJax.startup.defaultPageReady().then(()=>{const q=window.__texq.splice(0);if(q.length)MathJax.typesetPromise(q).catch(()=>{})})}}};
+</script>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>The Math Skill Web</h1>
+ <span class="sub" id="sub">From counting to research mathematics</span>
+ <div class="search"><input id="q" type="search" placeholder="Find a skill or course, e.g. Calculus 2" autocomplete="off" aria-label="Search skills"><div class="results" id="res" hidden></div></div>
+ <span class="sync" id="sync">Loading…</span>
+ <button class="btn" id="acctBtn" hidden>Sign in</button><button class="btn" id="setBtn">Settings</button>
+</header>
+<main>
+ <div class="stage" id="stage">
+  <canvas id="cv" aria-label="Skill web map. Use search or the panel to pick skills."></canvas>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit whole web">⤢</button></div>
+  <div class="hint" id="hint">Drag to pan, scroll or pinch to zoom, tap a skill to open it.</div>
+ </div>
+ <aside id="panel"><p class="muted">Loading the map…</p></aside>
+</main>
+</div>
+<div id="veil" class="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="cpTitle"></div></div>
+<div id="dlgVeil" class="veil" hidden><div class="sheet" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=$('#cv'),ctx=cv.getContext('2d'),stageEl=$('#stage'),panel=$('#panel');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLORS={light:{num:'#a86b00',alg:'#c2185b',geo:'#1f6fb2',ana:'#d9480f',app:'#2b8a3e',sta:'#6741d9',dis:'#0b7285'},
+ dark:{num:'#f6d55c',alg:'#f49ac1',geo:'#7fc8f8',ana:'#ffa94d',app:'#b5e48c',sta:'#c3a6ff',dis:'#66e3d3'}};
+const PAL={light:{bg:'#fbfbf7',grid:'#e4ebf3',grid2:'#cfdbe8',ink:'#1b2230',muted:'#6b7485',band:'rgba(27,34,48,0.035)',edge:'rgba(27,34,48,0.13)',halo:'#fbfbf7'},
+ dark:{bg:'#1d2b25',grid:'rgba(255,255,255,0.025)',grid2:'rgba(255,255,255,0.05)',ink:'#eef1ea',muted:'#a9b8ae',band:'rgba(255,255,255,0.035)',edge:'rgba(238,241,234,0.14)',halo:'#1d2b25'}};
+const STATUS={'':'Not started',l:'Learning',r:'Rusty',m:'Mastered'};
+let D,byId={},kids={},order=[],sectors={},bandR=[],maxR=0,dark=false,P,C;
+let state={s:{},goal:null,cp:{},sp:{},ex:{},t:0};
+let sel=null,course=null,hover=null,cam={x:0,y:0,k:0.2},view={w:0,h:0},dpr=1;
+let remote=null,saving=false,again=false;
+
+/* ---------- theme ---------- */
+function theme(){const t=document.documentElement.dataset.theme;dark=t==='dark'?true:t==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches;P=PAL[dark?'dark':'light'];C=COLORS[dark?'dark':'light'];draw()}
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+/* ---------- progress ---------- */
+const LS='mathweb.v1';
+try{const j=localStorage.getItem(LS);if(j)Object.assign(state,JSON.parse(j))}catch(e){}
+for(const k of ['s','cp','sp','ex'])if(!state[k]||typeof state[k]!=='object')state[k]={};
+const st=id=>state.s[id]||'';
+const done=id=>st(id)==='m'||st(id)==='r';
+const ready=id=>!st(id)&&byId[id].pre.every(done);
+let saveT;
+function save(){state.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,700)}
+async function flush(){if(!remote)return;if(saving){again=true;return}saving=true;
+ try{await remote.save(JSON.parse(JSON.stringify(state)));setSync('account')}catch(e){setSync('error')}
+ saving=false;if(again){again=false;flush()}}
+const CFG=window.MATHWEB_CONFIG||{};let sb=null,me=null,lastUid=null;
+function setSync(m){$('#sync').textContent={account:'✓ Saved to your account',error:'Could not reach the server; saved in this browser',local:sb?'Saved in this browser · sign in to sync':'Progress saved in this browser'}[m]||'';
+ const b=$('#acctBtn');b.hidden=!sb;b.textContent=me?'Account':'Sign in'}
+function loadScript(src){return new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.append(t)})}
+function merge(a,b){// a = newer, b = older; keep everything either one has
+ const m=JSON.parse(JSON.stringify(a));for(const k of ['s','cp','sp','ex'])m[k]=m[k]||{};
+ for(const k in (b.s||{}))if(!(k in m.s))m.s[k]=b.s[k];
+ for(const k in (b.cp||{}))if(!(k in m.cp))m.cp[k]=b.cp[k];
+ for(const k in (b.sp||{}))if(!(k in m.sp))m.sp[k]=b.sp[k];
+ for(const k in (b.ex||{})){const x=m.ex[k],y=b.ex[k];m.ex[k]=x?{...x,best:Math.max(x.best||0,y.best||0)}:y}
+ if(!m.goal)m.goal=b.goal||null;return m}
+function adopt(d){state={s:{...(d.s||{})},goal:d.goal||null,cp:{...(d.cp||{})},sp:{...(d.sp||{})},ex:{...(d.ex||{})},t:d.t||Date.now()};try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}renderPanel();draw()}
+async function initAccount(){
+ if(!CFG.supabaseUrl||!CFG.supabaseKey){setSync('local');return}
+ try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js')}catch(e){}
+ if(!window.supabase||!window.supabase.createClient){setSync('local');return}
+ sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey);setSync('local');
+ sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onSession(session),0)});
+ try{const {data}=await sb.auth.getSession();onSession(data.session)}catch(e){}
+}
+async function onSession(session){
+ const u=session&&session.user;if((u?u.id:null)===lastUid)return;lastUid=u?u.id:null;me=u?{id:u.id,email:u.email}:null;
+ if(!u){remote=null;setSync('local');return}
+ remote={save:async d=>{const {error}=await sb.from('progress').upsert({user_id:u.id,data:d,updated_at:new Date().toISOString()});if(error)throw error}};
+ const {data,error}=await sb.from('progress').select('data').eq('user_id',u.id).maybeSingle();
+ if(error){setSync('error');return}
+ const d=data&&data.data;
+ if(d){const m=(d.t||0)>(state.t||0)?merge(d,state):merge(state,d);adopt(m);flush()}else if(state.t)flush();
+ setSync('account')}
+
+/* ---------- Claude API (visitor's own key) ---------- */
+const KEY='mathweb.apikey',MODEL='mathweb.model';
+const MODELS=[['claude-sonnet-5-5','Claude Sonnet 5.5: balanced (recommended)'],['claude-opus-5-5','Claude Opus 5.5: most careful, slower, costs more'],['claude-haiku-5-5','Claude Haiku 5.5: fastest and cheapest']];
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+function parseJSON(t){try{return JSON.parse(t)}catch(e){}
+ const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch(e){}}
+ const i=[t.indexOf('{'),t.indexOf('[')].filter(x=>x>=0),a=i.length?Math.min(...i):-1,b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
+ if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw {code:'invalid_json'}}
+async function aiJson(prompt){
+ let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':lsGet(KEY),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:lsGet(MODEL)||MODELS[0][0],max_tokens:8000,messages:[{role:'user',content:prompt+'\n\nReply with only the JSON and no other text.'}]})})}catch(e){throw {code:'network'}}
+ if(!r.ok)throw {code:r.status===401||r.status===403?'bad_key':r.status===429?'rate_limited':r.status===400||r.status===404?'bad_request':r.status===529||r.status>=500?'overloaded':'upstream'};
+ const j=await r.json();return parseJSON((j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''))}
+
+/* ---------- graph + layout ---------- */
+function ancestors(id,acc=new Set()){for(const p of byId[id].pre)if(!acc.has(p)){acc.add(p);ancestors(p,acc)}return acc}
+function key(n){return n.stage*1000+n.ld*10+order.indexOf(n.branch)}
+function layout(){
+ order=D.branches.map(b=>b.id);
+ for(const n of D.nodes){byId[n.id]=n;kids[n.id]=[]}
+ for(const n of D.nodes)for(const p of n.pre)kids[p].push(n.id);
+ const ld=id=>{const n=byId[id];if(n.ld!=null)return n.ld;let v=0;for(const p of n.pre)if(byId[p].stage===n.stage)v=Math.max(v,ld(p)+1);return n.ld=v};
+ D.nodes.forEach(n=>ld(n.id));
+ const cnt={};D.nodes.forEach(n=>cnt[n.branch]=(cnt[n.branch]||0)+1);
+ const wts=order.map(b=>cnt[b]+8),tot=wts.reduce((a,b)=>a+b,0),gap=0.045,big=0.2,avail=Math.PI*2-gap*(order.length-1)-big;
+ let a=-Math.PI/2+big/2;
+ order.forEach((b,i)=>{const w=wts[i]/tot*avail;sectors[b]={a0:a,a1:a+w};a+=w+gap});
+ const RING=105,PAD=120;let r=170;
+ for(let s=0;s<D.stages.length;s++){const ns=D.nodes.filter(n=>n.stage===s),m=Math.max(0,...ns.map(n=>n.ld));bandR[s]={r0:r-PAD/2,r1:r+m*RING+PAD/2,base:r};
+  for(let l=0;l<=m;l++)for(const b of order){
+   const cell=ns.filter(n=>n.ld===l&&n.branch===b);if(!cell.length)continue;
+   const sc=sectors[b],mid=(sc.a0+sc.a1)/2;
+   cell.forEach(n=>{let sx=0,sy=0;for(const p of n.pre){sx+=Math.cos(byId[p].th);sy+=Math.sin(byId[p].th)}let t=n.pre.length?Math.atan2(sy,sx):mid;while(t<sc.a0-Math.PI)t+=2*Math.PI;while(t>sc.a0+Math.PI)t-=2*Math.PI;n.pm=t});
+   cell.sort((x,y)=>x.pm-y.pm);
+   const w=sc.a1-sc.a0,mg=Math.min(0.06,w*0.1);
+   cell.forEach((n,i)=>{n.th=cell.length===1?Math.min(sc.a1-mg-w*0.15,Math.max(sc.a0+mg+w*0.15,n.pm)):sc.a0+mg+(i+0.5)/cell.length*(w-2*mg);
+    n.r=r+l*RING+(cell.length>=3&&i%2?34:0);n.x=n.r*Math.cos(n.th);n.y=n.r*Math.sin(n.th)});
+  }
+  r=r+m*RING+PAD+40;
+ }
+ maxR=r;
+}
+
+/* ---------- canvas ---------- */
+function resize(){const b=stageEl.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);view={w:b.width,h:b.height};cv.width=Math.round(b.width*dpr);cv.height=Math.round(b.height*dpr);draw()}
+const ro=new ResizeObserver(()=>{const first=!view.w;resize();if(first&&D)fit(false)});ro.observe(stageEl);
+function fit(anim=true){const k=Math.min(view.w,view.h)/(2*(maxR+120));go({x:view.w/2,y:view.h/2,k},anim)}
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
+function wrap(t,max){const w=t.split(' '),L=[];let c='';for(const x of w){const tryc=c?c+' '+x:x;if(ctx.measureText(tryc).width>max&&c){L.push(c);c=x}else c=tryc}if(c)L.push(c);return L.slice(0,3)}
+function paint(){
+ if(!D||!P)return;const {w,h}=view,k=cam.k;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=P.bg;ctx.fillRect(0,0,w,h);
+ // graph paper grid
+ const sp=k>0.35?40:200,x0=-cam.x/k,y0=-cam.y/k,x1=(w-cam.x)/k,y1=(h-cam.y)/k;
+ if(sp*k>7){ctx.lineWidth=1;for(let gx=Math.floor(x0/sp)*sp;gx<x1;gx+=sp){const X=Math.round(gx*k+cam.x)+.5;ctx.strokeStyle=Math.round(gx/sp)%5?P.grid:P.grid2;ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,h);ctx.stroke()}
+  for(let gy=Math.floor(y0/sp)*sp;gy<y1;gy+=sp){const Y=Math.round(gy*k+cam.y)+.5;ctx.strokeStyle=Math.round(gy/sp)%5?P.grid:P.grid2;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(w,Y);ctx.stroke()}}
+ ctx.setTransform(dpr*k,0,0,dpr*k,dpr*cam.x,dpr*cam.y);
+ bandR.forEach((b,i)=>{if(i%2)return;ctx.beginPath();ctx.arc(0,0,b.r1,0,7);ctx.arc(0,0,Math.max(0,b.r0),7,0,true);ctx.fillStyle=P.band;ctx.fill()});
+ const goalSet=course?new Set(course.topics):state.goal&&byId[state.goal]?new Set([state.goal,...ancestors(state.goal)]):null;
+ const focus=sel?new Set([sel,...byId[sel].pre,...kids[sel]]):null;
+ const alphaOf=id=>goalSet&&!goalSet.has(id)?0.22:1;
+ // edges
+ ctx.lineCap='round';
+ const drawEdge=(p,c,col,lw)=>{const m=(p.r+c.r)/2;ctx.strokeStyle=col;ctx.lineWidth=lw/k;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.bezierCurveTo(m*Math.cos(p.th),m*Math.sin(p.th),m*Math.cos(c.th),m*Math.sin(c.th),c.x,c.y);ctx.stroke()};
+ const hot=[];
+ for(const c of D.nodes){
+  if(!c.pre.length){ctx.strokeStyle=P.edge;ctx.lineWidth=1/k;ctx.globalAlpha=alphaOf(c.id);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(c.x,c.y);ctx.stroke()}
+  for(const pid of c.pre){const p=byId[pid];
+   if(focus&&(c.id===sel||pid===sel)){hot.push([p,c]);continue}
+   const inGoal=goalSet&&goalSet.has(c.id)&&goalSet.has(pid);
+   ctx.globalAlpha=(goalSet&&!inGoal?0.25:1)*(k<0.3&&!inGoal&&!(done(pid)&&done(c.id))?0.55:1);
+   drawEdge(p,c,done(pid)&&done(c.id)?C[c.branch]+'aa':inGoal?C[c.branch]+'cc':P.edge,inGoal?2:1.2)}}
+ ctx.globalAlpha=1;
+ for(const [p,c] of hot)drawEdge(p,c,c.id===sel?C[p.branch]:C[c.branch],3);
+ // hub
+ ctx.fillStyle=P.ink;ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();
+ // nodes
+ const R=Math.max(10,5/k);
+ for(const n of D.nodes){
+  const s=st(n.id),col=C[n.branch],rd=ready(n.id);
+  ctx.globalAlpha=alphaOf(n.id)*(s||rd?1:0.5);
+  ctx.beginPath();ctx.arc(n.x,n.y,R,0,7);
+  ctx.fillStyle=s==='m'?col:s==='r'?col+'66':P.bg;ctx.fill();
+  ctx.lineWidth=(s==='l'?4:2.2)/k*Math.min(1.6,Math.max(.8,k*2));ctx.strokeStyle=col;
+  if(s==='r')ctx.setLineDash([4/k*Math.max(1,k*2),3/k*Math.max(1,k*2)]);ctx.stroke();ctx.setLineDash([]);
+  if(s==='l'){ctx.beginPath();ctx.arc(n.x,n.y,R*0.38,0,7);ctx.fillStyle=col;ctx.fill()}
+  if(rd){ctx.globalAlpha=alphaOf(n.id)*0.35;ctx.beginPath();ctx.arc(n.x,n.y,R+6/k*Math.max(1,k*1.5),0,7);ctx.strokeStyle=col;ctx.lineWidth=2/k;ctx.stroke()}
+  if(state.cp[n.id]){ctx.globalAlpha=alphaOf(n.id);ctx.fillStyle=P.ink;ctx.beginPath();ctx.arc(n.x+R*0.8,n.y-R*0.8,R*0.38,0,7);ctx.fill()}
+  if(n.id===sel||n.id===state.goal){ctx.globalAlpha=1;ctx.strokeStyle=P.ink;ctx.lineWidth=2.5/k;ctx.beginPath();ctx.arc(n.x,n.y,R+9/k,0,7);ctx.stroke()}
+ }
+ // skill dots around each topic
+ if(k>=0.6)for(const n of D.nodes){const m=n.subs.length,rr=R*2.05,dr=Math.max(2.2/k,R*0.17),col=C[n.branch];
+  ctx.globalAlpha=alphaOf(n.id);ctx.lineWidth=1.2/k;ctx.strokeStyle=col;
+  for(let i=0;i<m;i++){const a=-Math.PI/2+i*2*Math.PI/m,x=n.x+rr*Math.cos(a),y=n.y+rr*Math.sin(a);ctx.beginPath();ctx.arc(x,y,dr,0,7);
+   if(state.sp[n.id+'/'+n.subs[i].k]){ctx.fillStyle=col;ctx.fill()}else ctx.stroke()}}
+ ctx.globalAlpha=1;
+ // screen-space text
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.lineJoin='round';
+ const S=(x,y)=>[x*k+cam.x,y*k+cam.y];
+ ctx.font='700 13px "Atkinson Hyperlegible",sans-serif';
+ bandR.forEach((b,i)=>{const [x,y]=S(0,-(b.base-30));if(y<-20||y>h+20)return;ctx.lineWidth=5;ctx.strokeStyle=P.halo;ctx.strokeText(D.stages[i],x,y);ctx.fillStyle=P.muted;ctx.fillText(D.stages[i],x,y)});
+ ctx.font='700 '+Math.round(Math.max(14,Math.min(22,k*60)))+'px "Atkinson Hyperlegible",sans-serif';
+ for(const b of D.branches){const sc=sectors[b.id],m=(sc.a0+sc.a1)/2,[x,y]=S((maxR-40)*Math.cos(m),(maxR-40)*Math.sin(m));ctx.lineWidth=6;ctx.strokeStyle=P.halo;ctx.strokeText(b.name,x,y);ctx.fillStyle=C[b.id];ctx.fillText(b.name,x,y)}
+ const showAll=k>=0.42;ctx.font='13px "Atkinson Hyperlegible",sans-serif';ctx.textBaseline='top';
+ const rs=Math.max(10*k,5);
+ for(const n of D.nodes){
+  const imp=n.id===sel||n.id===hover||n.id===state.goal||(focus&&focus.has(n.id));
+  if(!showAll&&!imp)continue;
+  const [x,y]=S(n.x,n.y);if(x<-120||x>w+120||y<-60||y>h+60)continue;
+  ctx.globalAlpha=imp?1:alphaOf(n.id)*(st(n.id)||ready(n.id)?1:0.75);
+  ctx.font=(imp?'700 ':'')+'13px "Atkinson Hyperlegible",sans-serif';
+  const L=wrap(n.name,Math.max(110,Math.min(170,k*180))),off=k>=0.6?rs*1.4+6:0;
+  L.forEach((t,i)=>{const yy=y+rs+6+off+i*15;ctx.lineWidth=4;ctx.strokeStyle=P.halo;ctx.strokeText(t,x,yy);ctx.fillStyle=P.ink;ctx.fillText(t,x,yy)});
+ }
+ ctx.globalAlpha=1;ctx.textBaseline='alphabetic';
+ ctx.font='700 12px "Atkinson Hyperlegible",sans-serif';const [hx,hy]=S(0,0);ctx.fillStyle=P.bg;ctx.fillText(k>0.25?'START':'',hx,hy+4);
+}
+
+/* ---------- camera + input ---------- */
+let anim=0;
+function go(t,animate=true){cancelAnimationFrame(anim);if(!animate||reduce){cam=t;draw();return}
+ const f={...cam},t0=performance.now();const step=now=>{const u=Math.min(1,(now-t0)/450),e=1-Math.pow(1-u,3);
+  const k=f.k*Math.pow(t.k/f.k,e);const cx=(view.w/2-f.x)/f.k+((view.w/2-t.x)/t.k-(view.w/2-f.x)/f.k)*e,cy=(view.h/2-f.y)/f.k+((view.h/2-t.y)/t.k-(view.h/2-f.y)/f.k)*e;
+  cam={k,x:view.w/2-cx*k,y:view.h/2-cy*k};paint();if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function flyTo(id){const n=byId[id],k=Math.max(cam.k,0.85);go({k,x:view.w/2-n.x*k,y:view.h/2-n.y*k})}
+function zoomAt(f,sx,sy){const k=Math.min(3,Math.max(0.06,cam.k*f));const wx=(sx-cam.x)/cam.k,wy=(sy-cam.y)/cam.k;cam={k,x:sx-wx*k,y:sy-wy*k};draw()}
+function pick(sx,sy){let best=null,bd=1e9;const rs=Math.max(10*cam.k,5)+8;for(const n of D.nodes){const dx=n.x*cam.k+cam.x-sx,dy=n.y*cam.k+cam.y-sy,d=dx*dx+dy*dy;if(d<bd){bd=d;best=n}}return best&&bd<=Math.max(rs,14)**2?best.id:null}
+const ptrs=new Map();let drag=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(ptrs.size===1)drag={x:e.offsetX,y:e.offsetY,cx:cam.x,cy:cam.y,moved:false};
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k};drag=null}});
+cv.addEventListener('pointermove',e=>{
+ if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch.k*d/pinch.d/cam.k,(a.x+b.x)/2,(a.y+b.y)/2);return}
+ if(drag){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){cv.classList.add('drag');cam.x=drag.cx+dx;cam.y=drag.cy+dy;draw()}return}
+ const h=D&&pick(e.offsetX,e.offsetY);if(h!==hover){hover=h;cv.style.cursor=h?'pointer':'';draw()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+ if(drag&&!drag.moved&&ptrs.size===0&&D){const id=pick(e.offsetX,e.offsetY);select(id)}
+ if(ptrs.size===0){drag=null;cv.classList.remove('drag')}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null;pinch=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0015)),e.offsetX,e.offsetY)},{passive:false});
+$('#zin').onclick=()=>zoomAt(1.4,view.w/2,view.h/2);$('#zout').onclick=()=>zoomAt(1/1.4,view.w/2,view.h/2);$('#zfit').onclick=()=>fit();
+
+/* ---------- search ---------- */
+const q=$('#q'),res=$('#res');let hits=[],hi=0,IDX=[];
+function buildIndex(){IDX=[];for(const n of D.nodes){IDX.push({t:'t',n,name:n.name,lc:n.name.toLowerCase(),d:n.desc.toLowerCase()});for(const s of n.subs)IDX.push({t:'s',n,s,name:s.n,lc:s.n.toLowerCase(),d:''})}
+ for(const c of D.courses)IDX.push({t:'c',c,name:c.name,lc:c.name.toLowerCase(),d:''})}
+function showHits(){if(!hits.length){res.hidden=true;return}res.hidden=false;
+ res.innerHTML=hits.map((h,i)=>{const col=h.t==='c'?P.ink:C[h.n.branch];const sub=h.t==='c'?'Course · '+h.c.level:h.t==='s'?'Skill in '+h.n.name:'Topic · '+D.stages[h.n.stage];
+  return `<button data-i="${i}" class="${i===hi?'on':''}"><span class="dot" style="color:${col}"></span><span>${esc(h.name)}<br><span class="small muted">${esc(sub)}</span></span></button>`}).join('')}
+q.addEventListener('input',()=>{const t=q.value.trim().toLowerCase();hi=0;
+ if(!t){hits=[];showHits();return}
+ const sc=h=>{const m=h.lc.startsWith(t)?6:h.lc.includes(t)?4:h.d.includes(t)?1:0;return m?m+(h.t==='c'?1:h.t==='t'?.5:0):0};
+ hits=IDX.map(h=>({h,v:sc(h)})).filter(x=>x.v>=1).sort((a,b)=>b.v-a.v).slice(0,10).map(x=>x.h);showHits()});
+q.addEventListener('keydown',e=>{if(!hits.length)return;if(e.key==='ArrowDown'){hi=(hi+1)%hits.length;showHits();e.preventDefault()}else if(e.key==='ArrowUp'){hi=(hi+hits.length-1)%hits.length;showHits();e.preventDefault()}else if(e.key==='Enter'){pickHit(hits[hi])}else if(e.key==='Escape'){res.hidden=true}});
+res.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickHit(hits[+b.dataset.i])});
+function pickHit(h){res.hidden=true;q.value='';hits=[];
+ if(h.t==='c'){openCourse(h.c.id);return}
+ select(h.n.id);flyTo(h.n.id);
+ if(h.t==='s'){const r=panel.querySelector(`[data-sub="${CSS.escape(h.n.id+'/'+h.s.k)}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),2200)}}}
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.hidden=true});
+
+/* ---------- panel ---------- */
+const subKey=(n,s)=>n.id+'/'+s.k;
+const passedN=n=>n.subs.filter(s=>state.sp[subKey(n,s)]).length;
+const courseOf=id=>D.courses.find(c=>c.id===id);
+function cstats(c){let tot=0,ok=0;for(const t of c.topics){const n=byId[t];tot+=n.subs.length;ok+=passedN(n)}return {tot,ok,pct:tot?Math.round(ok/tot*100):0}}
+function select(id){sel=id;course=null;renderPanel();draw();panel.scrollTop=0}
+function fitTo(ids){const ns=ids.map(i=>byId[i]),xs=ns.map(n=>n.x),ys=ns.map(n=>n.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const k=Math.max(0.08,Math.min(1.1,view.w/(x1-x0+320),view.h/(y1-y0+320)));go({k,x:view.w/2-(x0+x1)/2*k,y:view.h/2-(y0+y1)/2*k})}
+function openCourse(cid){course=courseOf(cid);sel=null;renderPanel();draw();panel.scrollTop=0;fitTo(course.topics)}
+function setStatus(id,v){state.s[id]=v;if(!v)delete state.s[id];save();renderPanel();draw()}
+let undoSnap=null,toastT;
+function toast(msg,canUndo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${canUndo?'<button id="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,6000);
+ if(canUndo)$('#undo').onclick=()=>{if(undoSnap){state=undoSnap;undoSnap=null;save();renderPanel();draw()}t.hidden=true}}
+function bulk(ids,v,msg){undoSnap=JSON.parse(JSON.stringify(state));let c=0;for(const id of ids){if(v==='r'&&st(id)==='m')continue;if(st(id)!==v){state.s[id]=v;c++}}save();renderPanel();draw();toast(msg.replace('#',c),true)}
+const fill=(n,s)=>s==='m'?C[n.branch]:s==='r'?C[n.branch]+'66':'transparent';
+const item=(id,extra)=>{const n=byId[id],s=st(id);return `<li><button data-go="${esc(id)}"><span class="dot" style="color:${C[n.branch]};background:${fill(n,s)}"></span><span>${esc(n.name)}<br><span class="small muted">${esc(extra!=null?extra:s?STATUS[s]:ready(id)?'Ready to learn':D.stages[n.stage])}</span></span></button></li>`};
+const bar=(a,b,col)=>`<div class="track"><i style="width:${b?a/b*100:0}%;background:${col}"></i></div>`;
+const subRow=(n,s)=>{const k=subKey(n,s),t=state.sp[k];return `<li><button data-sub="${esc(k)}"><span class="dot" style="color:${C[n.branch]};background:${t?C[n.branch]:'transparent'}"></span><span>${esc(s.n)}<br><span class="small muted">${t?'Verified '+new Date(t).toLocaleDateString():'Practice this skill'}</span></span></button></li>`};
+function roadmap(goal){return [...ancestors(goal),goal].map(i=>byId[i]).sort((a,b)=>key(a)-key(b))}
+function renderPanel(){
+ if(!D)return;
+ if(course){const c=course,cs=cstats(c),ex=state.ex[c.id],todo=[];
+  for(const t of c.topics){const n=byId[t];for(const s of n.subs)if(!state.sp[subKey(n,s)])todo.push([n,s])}
+  panel.innerHTML=`<button class="link small" data-act="back">← Overview</button>
+  <div class="chips" style="margin-top:8px"><span class="chip">${esc(c.level)} course</span></div>
+  <h2>${esc(c.name)}</h2>
+  <p>${c.topics.length} topics, ${cs.tot} skills. A skill counts as verified when you pass its checkpoint or get it right on a practice final, and its dot on the map fills in.</p>
+  <div class="big"><div><b>${cs.pct}%</b>verified</div><div><b>${cs.ok}</b>of ${cs.tot} skills</div>${ex?`<div><b>${ex.last}/${ex.n||10}</b>last final</div><div><b>${ex.best}/${ex.n||10}</b>best</div>`:''}</div>
+  ${bar(cs.ok,cs.tot,P.ink)}
+  <div class="row" style="margin-top:14px"><button class="btn pri" data-act="exam">Take a practice final</button></div>
+  <p class="small muted" style="margin:8px 0 0">10 problems at real final-exam difficulty, aimed at the skills you have not verified yet. Every miss adds 3 more of the same kind until you get them.</p>
+  ${todo.length?`<h3>Next skills to verify <span class="muted small">(${todo.length} left)</span></h3><ul class="list">${todo.slice(0,12).map(([n,s])=>subRow(n,s)).join('')}</ul>`:'<p class="badge" style="margin-top:14px">Every skill in this course is verified</p>'}
+  <h3>Topics in this course</h3><ul class="list">${c.topics.map(t=>item(t,`${passedN(byId[t])} of ${byId[t].subs.length} skills verified`)).join('')}</ul>`;
+  return}
+ if(sel){const n=byId[sel],s=st(sel),anc=ancestors(sel),need=n.pre.filter(p=>!done(p)),pn=passedN(n),inC=D.courses.filter(c=>c.topics.includes(sel));
+  panel.innerHTML=`<button class="link small" data-act="back">← Overview</button>
+  <div class="chips" style="margin-top:8px"><span class="chip"><span class="dot" style="color:${C[n.branch]}"></span>${esc(D.branches.find(b=>b.id===n.branch).name)}</span><span class="chip">${esc(D.stages[n.stage])}</span>${state.cp[sel]?'<span class="badge">Checkpoint passed</span>':''}</div>
+  <h2>${esc(n.name)}</h2><p>${esc(n.desc)}</p>
+  ${need.length?`<p class="small muted">Not unlocked yet: ${need.length} prerequisite${need.length>1?'s':''} to go (or mark them if you know them).</p>`:''}
+  <div class="seg" role="group" aria-label="Your status">${['','l','r','m'].map(v=>`<button data-st="${v}" aria-pressed="${s===v}">${STATUS[v]}</button>`).join('')}</div>
+  <div class="row"><button class="btn pri" data-act="cp">Mixed checkpoint</button><button class="btn" data-act="goal">${state.goal===sel?'Clear goal':'Set as goal'}</button></div>
+  <h3>Skills in this topic <span class="muted small">(${pn} of ${n.subs.length} verified)</span></h3>${bar(pn,n.subs.length,C[n.branch])}
+  <p class="small muted" style="margin:8px 0 4px">Tap a skill for its own checkpoint: a worked example, a matching exercise, 3 harder ones, and 3 extra for every miss. Pass them all and the topic is mastered.</p>
+  <ul class="list">${n.subs.map(x=>subRow(n,x)).join('')}</ul>
+  ${inC.length?`<h3>Part of these courses</h3><div class="chips">${inC.map(c=>`<button class="chip" style="border:0;min-height:36px" data-course="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>`:''}
+  ${anc.size?`<p class="small" style="margin-top:16px">Mark all ${anc.size} topics this builds on as <button class="link" data-act="anc-r">Rusty</button> or <button class="link" data-act="anc-m">Mastered</button></p>`:''}
+  ${n.pre.length?`<h3>Builds on</h3><ul class="list">${n.pre.map(p=>item(p)).join('')}</ul>`:''}
+  ${kids[sel].length?`<h3>Unlocks</h3><ul class="list">${kids[sel].map(c=>item(c)).join('')}</ul>`:''}
+  <h3>Recommended books &amp; resources</h3><ul class="list books">${n.books.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`;
+  return}
+ const tot=D.nodes.length,cm=D.nodes.filter(n=>st(n.id)==='m').length,cr=D.nodes.filter(n=>st(n.id)==='r').length;
+ const nsub=D.nodes.reduce((a,n)=>a+n.subs.length,0),nok=D.nodes.reduce((a,n)=>a+passedN(n),0);
+ const rd=D.nodes.filter(n=>ready(n.id)).sort((a,b)=>key(a)-key(b));
+ let goalHtml='';
+ if(state.goal&&byId[state.goal]){const rm=roadmap(state.goal),left=rm.filter(n=>!done(n.id)),next=left.filter(n=>ready(n.id)||st(n.id)==='l');
+  goalHtml=`<div class="card"><div class="small muted">Your goal</div><h3 style="margin:2px 0 4px">${esc(byId[state.goal].name)}</h3>
+  <p class="small" style="margin:0 0 6px">${left.length?`${left.length} of ${rm.length} topics left on the path.`:'Every topic on the path is done.'}</p>
+  ${next.length?`<div class="small muted">Do next</div><ul class="list">${next.slice(0,6).map(n=>item(n.id)).join('')}</ul>`:''}
+  <details><summary class="small">Full roadmap in order (${rm.length})</summary><ul class="list">${rm.map(n=>item(n.id)).join('')}</ul></details>
+  <button class="link small" data-act="cleargoal">Clear goal</button></div>`}
+ const lv=['School','Undergraduate','Graduate'];
+ panel.innerHTML=`<h2>Your map of mathematics</h2>
+ <p class="muted small" style="margin-top:0">${tot} topics and ${nsub.toLocaleString()} exam-level skills, from counting to research math. Tap a topic for its skills, books and checkpoints, or pick a course below to work toward its final.</p>
+ <div class="big"><div><b>${nok}</b>skills verified</div><div><b>${cm}</b>topics mastered</div><div><b>${cr}</b>rusty</div><div><b>${rd.length}</b>ready</div></div>
+ <h3>Courses</h3>${lv.map((l,i)=>`<details ${i===1?'open':''}><summary class="small" style="min-height:32px">${l} (${D.courses.filter(c=>c.level===l).length})</summary><ul class="list">${D.courses.filter(c=>c.level===l).map(c=>{const cs=cstats(c);return `<li><button data-course="${esc(c.id)}" style="display:block"><span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}</span><span class="small muted">${cs.pct}%</span></span>${bar(cs.ok,cs.tot,P.ink)}</button></li>`}).join('')}</ul></details>`).join('')}
+ ${goalHtml||'<p class="small" style="margin-top:16px">Or pick any destination topic (say, Galois theory) and choose <b>Set as goal</b>: the map lights up every topic on the way there, in order.</p>'}
+ <div class="card"><b>Coming back to math?</b><p class="small" style="margin:4px 0 8px">Mark the topics you once learned in one go, then verify the skills with checkpoints and practice finals.</p>
+ <div class="row"><label class="small" for="upto">Everything through</label><select id="upto">${D.stages.map((s,i)=>`<option value="${i}" ${i===4?'selected':''}>${esc(s)}</option>`).join('')}</select>
+ <select id="as" aria-label="Status"><option value="r">as Rusty</option><option value="m">as Mastered</option></select><button class="btn" data-act="bulk">Apply</button></div></div>
+ <h3>By branch</h3><div class="bars">${D.branches.map(b=>{const ns=D.nodes.filter(n=>n.branch===b.id),m=ns.filter(n=>st(n.id)==='m').length,r=ns.filter(n=>st(n.id)==='r').length;
+  return `<div class="b"><span>${esc(b.name)}</span><span class="muted">${m+r} / ${ns.length}</span><div class="track"><i style="width:${m/ns.length*100}%;background:${C[b.id]}"></i><i style="width:${r/ns.length*100}%;background:${C[b.id]}66"></i></div></div>`}).join('')}</div>
+ <h3>Ready to learn next</h3>${rd.length?`<ul class="list">${rd.slice(0,10).map(n=>item(n.id)).join('')}</ul>`:'<p class="small muted">Nothing is unlocked right now. Mark a few topics as learned.</p>'}
+ <h3>Reading the map</h3><ul class="list small"><li>Filled: mastered · faded and dashed: rusty · ring with a dot: learning</li><li>Outlined with a halo: ready to learn · faint: locked</li><li>Zoom in to see each topic's skills as small dots around it; filled dots are verified</li></ul>
+ <p style="margin-top:20px"><button class="link small" data-act="reset">Reset all progress</button></p>`;
+}
+panel.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');if(g){select(g.dataset.go);flyTo(g.dataset.go);return}
+ const sb=e.target.closest('[data-st]');if(sb){setStatus(sel,sb.dataset.st);return}
+ const su=e.target.closest('[data-sub]');if(su){openCheckpoint('s:'+su.dataset.sub);return}
+ const co=e.target.closest('[data-course]');if(co){openCourse(co.dataset.course);return}
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ if(act==='back'){sel=null;course=null;renderPanel();draw()}
+ else if(act==='goal'){state.goal=state.goal===sel?null:sel;save();renderPanel();draw()}
+ else if(act==='cleargoal'){state.goal=null;save();renderPanel();draw()}
+ else if(act==='anc-r'||act==='anc-m')bulk([...ancestors(sel)],act==='anc-r'?'r':'m','Marked # topics');
+ else if(act==='bulk'){const s=+$('#upto').value,v=$('#as').value;bulk(D.nodes.filter(n=>n.stage<=s).map(n=>n.id),v,'Marked # topics')}
+ else if(act==='reset'){undoSnap=JSON.parse(JSON.stringify(state));state={s:{},goal:null,cp:{},sp:{},ex:{},t:Date.now()};save();renderPanel();draw();toast('Progress cleared',true)}
+ else if(act==='cp')openCheckpoint('t:'+sel);
+ else if(act==='exam')openCheckpoint('e:'+course.id);
+});
+
+/* ---------- checkpoints & practice finals ---------- */
+const veil=$('#veil'),sheet=$('#sheet'),sessions=new Map();let items=new Map(),uid=0,active=null;
+function tex(el){const M=window.MathJax;if(M&&M.typesetPromise)M.typesetPromise([el]).catch(()=>{});else window.__texq.push(el)}
+function errText(e){const c=e&&e.code;
+ if(c==='bad_key')return 'Your API key was rejected. Check it in Settings.';
+ if(c==='rate_limited')return 'Your API key hit a rate or spending limit. Try again in a bit.';
+ if(c==='bad_request')return 'The request was refused. Try a different model in Settings.';
+ if(c==='overloaded')return 'Claude is busy right now. Try again in a minute.';
+ if(c==='network')return 'Could not reach Anthropic. Check your connection and try again.';
+ if(c==='invalid_json')return 'The reply did not come through cleanly. Try again.';return 'Something went wrong reaching Claude. Try again.'}
+async function getSample(){return lsGet(KEY)?{json:aiJson}:null}
+function manualPrompt(s){
+ if(s.kind==='e'){const c=courseOf(s.key.slice(2)),skills=c.topics.map(t=>byId[t].subs.map(x=>x.n).join('; ')).join('; ');
+  return `Give me a practice final exam for ${c.name}, at the difficulty of a real final, so that acing it means I'm ready to score 100 on a real one. It covers: ${skills}.\n\nGive me 10 problems, easiest to hardest, including two multi-step problems that combine skills. Show one problem at a time and wait for my answer. Grade each answer like a careful instructor and show the full solution. Whenever I miss one, give me 3 more problems of the same type and difficulty, one at a time, and repeat for any of those I miss. At the end, give my first-try score and the skills I should drill.`}
+ const sub=s.kind==='s'?subOf(s.key.slice(2)):null,n=sub?sub.n:byId[s.key.slice(2)];
+ return `Run a mastery checkpoint with me on ${sub?'"'+sub.s.n+'" (part of '+n.name+')':n.name+' (skills: '+n.subs.map(x=>x.n).join('; ')+')'}, at ${D.stages[n.stage]} level.\n\n1. Give a 2-4 sentence refresher and one fully worked example.\n2. Give me one new problem of the same type and difficulty, wait for my answer, then grade it and show the solution.\n3. Then give me 3 harder problems, one at a time, up to the hardest level this is tested at in its course. Grade each and show the solution.\n4. For every problem I miss, give me 3 more of the same type and difficulty, one at a time, and keep doing this for any of those I miss.\nUse clear math notation and don't move on until I answer.`}
+const FMT='Use LaTeX between $...$ for inline math and $$...$$ for display math, and escape backslashes as JSON requires. Never use a bare dollar sign for money: write "USD 5" or "5 dollars". Put each solution step on its own line and state the final answer at the end.';
+const ITEM='{"problem":"...","answer":"short final answer","solution":"step by step"}';
+function ctxOf(n){const cs=D.courses.filter(c=>c.topics.includes(n.id)).map(c=>c.name);return `Topic: ${n.name}\nLevel: ${D.stages[n.stage]} (${D.branches.find(b=>b.id===n.branch).name})${cs.length?'\nTaught in: '+cs.join(', '):''}\nWhat it covers: ${n.desc}\nBuilds on: ${n.pre.map(p=>byId[p].name).join(', ')||'nothing'}\n`}
+function newItem(o,label,ctx,extra){const it={id:++uid,problem:String(o.problem||''),answer:String(o.answer||''),solution:String(o.solution||''),label,ctx,status:'open',user:'',feedback:'',kids:[],kidsState:'',shown:false,...extra};items.set(it.id,it);return it}
+function resolved(it){return it.status==='right'||(it.status==='wrong'&&it.kids.length===3&&it.kids.every(resolved))}
+function subOf(key){const i=key.indexOf('/'),n=byId[key.slice(0,i)];return n?{n,s:n.subs.find(x=>x.k===key.slice(i+1))}:null}
+function openCheckpoint(key){
+ veil.hidden=false;document.body.style.overflow='hidden';
+ let s=sessions.get(key);if(!s){s={key,kind:key[0],phase:'idle'};sessions.set(key,s)}active=s;
+ if(s.phase==='idle'||s.phase==='error'||s.phase==='nokey')generate(s);else renderSheet(s);
+ setTimeout(()=>{const x=sheet.querySelector('.x');x&&x.focus()},30)}
+function closeSheet(){veil.hidden=true;document.body.style.overflow='';renderPanel();draw()}
+veil.addEventListener('click',e=>{if(e.target===veil)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!veil.hidden)closeSheet()});
+function title(s){if(s.kind==='e')return 'Practice final: '+courseOf(s.key.slice(2)).name;if(s.kind==='s'){const x=subOf(s.key.slice(2));return x.s.n}return 'Checkpoint: '+byId[s.key.slice(2)].name}
+async function generate(s){
+ s.phase='loading';s.err='';s.passed=false;renderSheet(s);
+ const fn=await getSample();if(!fn){s.phase='nokey';renderSheet(s);return}
+ try{
+  if(s.kind==='e'){const c=courseOf(s.key.slice(2)),lines=[],todo=[];
+   for(const t of c.topics){const n=byId[t];for(const x of n.subs){const k=subKey(n,x);lines.push(`${k} :: ${x.n} (${n.name})`);if(!state.sp[k])todo.push(k)}}
+   const prompt=`Write a practice final exam for a standard university or high school course: ${c.name}.\nIt must match the difficulty and style of a real final exam for this course, so that someone who gets every problem right would be ready to score 100 on a real ${c.name} final.\nSkills this course covers (id :: skill (topic)):\n${lines.join('\n')}\n\nCover the course broadly, but give priority to skills the learner has not yet verified${todo.length&&todo.length<lines.length?': '+todo.slice(0,60).join(', '):''}.\nReturn ONLY JSON: {"problems":[{"skill":"<an id from the list>","problem":"...","answer":"short final answer","solution":"step by step"}]} with exactly 10 problems, ordered roughly from easier to harder, including at least two multi-step problems that combine skills. Each problem should take 5 to 15 minutes with pen and paper. Double-check every answer. ${FMT}`;
+   const d=await fn.json(prompt,{cache:false});const ps=d&&Array.isArray(d.problems)?d.problems:null;if(!ps||ps.length<5)throw {code:'invalid_json'};
+   s.items=ps.slice(0,10).map((o,i)=>{const sk=subOf(String(o.skill||''));const ok=sk&&sk.s;return newItem(o,'Problem '+(i+1)+(ok?' · '+sk.s.n:''),`Course: ${c.name}\n${ok?'Skill: '+sk.s.n+' (topic: '+sk.n.name+')':''}\n`,{top:true,skill:ok?String(o.skill):null})});
+   s.saved=false;
+  }else{
+   const sub=s.kind==='s'?subOf(s.key.slice(2)):null,n=sub?sub.n:byId[s.key.slice(2)];
+   const focus=sub?`Focus skill: ${sub.s.n}. Every problem (the example, the warm-up and all three level-up problems) must test exactly this skill, the way it appears on real exams for this course.\n`:`Cover a mix of the topic's skills: ${n.subs.map(x=>x.n).join('; ')}.\n`;
+   const ctx=ctxOf(n)+focus;
+   const prompt=`You are writing a mastery checkpoint for an adult relearning mathematics on their own.\n${ctx}${st(n.id)==='r'?'They learned this once and are refreshing it.\n':''}
+Return ONLY one JSON object with this shape:
+{"recap":"2-4 sentences reviewing the key idea or method","example":{"problem":"...","solution":"worked, step by step"},"warmup":${ITEM},"levelup":[${ITEM},${ITEM},${ITEM}]}
+The warm-up must be a NEW problem of the SAME type and SAME complexity as the example. The three level-up problems must be noticeably harder, each with a different twist, reaching the hardest level this skill is tested at in its course, still solvable with pen and paper in about 10 minutes. For proof-based skills, problems may ask for short proofs; then "answer" is a one-line statement of the key idea. Double-check every answer. ${FMT}`;
+   const d=await fn.json(prompt,{cache:false});
+   if(!d||!d.example||!d.warmup||!Array.isArray(d.levelup)||d.levelup.length<3)throw {code:'invalid_json'};
+   s.recap=String(d.recap||'');s.example={problem:String(d.example.problem||''),solution:String(d.example.solution||'')};
+   s.warm=newItem(d.warmup,'Your turn',ctx);s.lv=d.levelup.slice(0,3).map((o,i)=>newItem(o,'Level up '+(i+1),ctx));
+  }
+  s.phase='ready';
+ }catch(e){s.phase='error';s.err=errText(e)}
+ if(active===s)renderSheet(s)}
+function head(s){return `<div class="sheet-h"><h2 id="cpTitle">${esc(title(s))}</h2><button class="x" data-cp="close" aria-label="Close">×</button></div>`}
+function renderSheet(s){
+ let body='';
+ if(s.phase==='loading')body=`<p class="think">Claude is writing your ${s.kind==='e'?'practice final. This can take up to a minute':'example and exercises. This usually takes 10 to 40 seconds'}…</p>`;
+ else if(s.phase==='error')body=`<p>${esc(s.err)}</p><div class="row"><button class="btn pri" data-cp="retry">Try again</button>${/key|model/i.test(s.err)?'<button class="btn" data-cp="settings">Open settings</button>':''}</div>`;
+ else if(s.phase==='nokey')body=`<p>Problems here are written and graded by Claude. Pick one of two ways:</p>
+  <div class="box"><b>Use your own Anthropic API key</b><p class="small" style="margin:4px 0 10px">Problems appear right here, get graded, and count toward your progress. You pay Anthropic directly for what you use.</p><button class="btn pri" data-cp="settings">Add an API key</button></div>
+  <div class="box"><b>Use Claude.ai for free</b><p class="small" style="margin:4px 0 10px">Copy this checkpoint as a prompt, paste it into a chat at claude.ai, and work through it there. Mark your progress here afterwards.</p><div class="row"><button class="btn" data-cp="copy">Copy the prompt</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude.ai</a></div><p class="small muted" data-copied hidden>Copied.</p></div>`;
+ if(s.phase!=='ready'){sheet.innerHTML=head(s)+`<div id="cpBody">${body}</div>`;return}
+ if(s.kind==='e'){renderExam(s);return}
+ const w=s.warm,lvOn=resolved(w),all=lvOn&&s.lv.every(resolved);
+ const on=i=>i===0?!lvOn:i===1?lvOn&&!all:all;
+ sheet.innerHTML=head(s)+(s.kind==='s'?`<p class="small muted" style="margin:0">Skill in ${esc(subOf(s.key.slice(2)).n.name)}</p>`:'')+`<div class="steps"><span class="${on(0)?'on':''}">1 · Example &amp; matching exercise</span><span class="${on(1)?'on':''}">2 · Three harder</span><span class="${on(2)?'on':''}">3 · Passed</span></div><div id="cpBody"></div>`;
+ const b=$('#cpBody');
+ const sec=t=>{const d=document.createElement('div');d.className='sec';d.innerHTML=`<h3>${esc(t)}</h3>`;b.append(d);return d};
+ const r=sec('Quick refresher');const p=document.createElement('p');p.className='txt';p.textContent=s.recap;r.append(p);
+ const eb=document.createElement('div');eb.className='box';eb.innerHTML='<div class="txt"></div><div class="sol"><div class="small muted">Solution</div><div class="txt"></div></div>';
+ const t=eb.querySelectorAll('.txt');t[0].textContent=s.example.problem;t[1].textContent=s.example.solution;sec('Worked example').append(eb);
+ sec('Your turn: same type, same difficulty').append(itemEl(w));
+ if(lvOn){const l=sec('Level up: three harder problems');s.lv.forEach(it=>l.append(itemEl(it)))}
+ if(all){let msg;
+  if(s.kind==='s'){const x=subOf(s.key.slice(2)),n=x.n;if(!s.passed){s.passed=true;state.sp[s.key.slice(2)]=Date.now();if(passedN(n)===n.subs.length){state.cp[n.id]=Date.now();state.s[n.id]='m'}save()}
+   msg=passedN(n)===n.subs.length?`Skill verified, and that completes every skill in ${n.name}. The topic is now mastered.`:`Skill verified. ${passedN(n)} of ${n.subs.length} skills in ${n.name} done.`}
+  else{const n=byId[s.key.slice(2)];if(!s.passed){s.passed=true;state.cp[n.id]=Date.now();if(st(n.id)!=='m')state.s[n.id]='m';save()}msg=`${n.name} is marked as mastered. Use the skill checkpoints to verify each skill individually.`}
+  const d=document.createElement('div');d.className='pass';d.innerHTML=`<b>Checkpoint passed</b><p></p><div class="row" style="justify-content:center"><button class="btn" data-cp="again">New set of problems</button><button class="btn pri" data-cp="close">Back to the map</button></div>`;d.querySelector('p').textContent=msg;b.append(d)}
+ tex(b)}
+function renderExam(s){
+ const c=courseOf(s.key.slice(2)),its=s.items,graded=its.filter(i=>i.status==='right'||i.status==='wrong'),right=its.filter(i=>i.status==='right').length,allG=graded.length===its.length,allR=its.every(resolved);
+ sheet.innerHTML=head(s)+`<p class="small muted" style="margin:0">${its.length} problems at final-exam difficulty. Your score counts first tries; every miss adds 3 more of the same kind so you can fix it.</p><div class="steps"><span class="on">Score so far: ${right} right of ${graded.length} graded</span></div><div id="cpBody"></div>`;
+ const b=$('#cpBody');its.forEach(it=>b.append(itemEl(it)));
+ if(allG){if(!s.saved){s.saved=true;const prev=state.ex[c.id];state.ex[c.id]={last:right,best:Math.max(right,prev?prev.best:0),n:its.length,t:Date.now()};save()}
+  const weak=[...new Set(its.filter(i=>i.status==='wrong'&&i.skill).map(i=>i.skill))];
+  const d=document.createElement('div');d.className='pass';
+  d.innerHTML=`<b>Score: ${right} / ${its.length}</b><p>${right===its.length?'A perfect paper. Take another one to make sure it was not luck.':allR?'Every miss has been recovered with practice. Take another final to check it sticks.':'Work through the extra problems under each miss, then retake.'}</p>
+  ${weak.length?`<div class="small muted">Skills to drill</div><ul class="list" style="text-align:start">${weak.map(k=>{const x=subOf(k);return `<li><button data-sub="${esc(k)}"><span class="dot" style="color:${C[x.n.branch]}"></span><span>${esc(x.s.n)}<br><span class="small muted">${esc(x.n.name)}</span></span></button></li>`}).join('')}</ul>`:''}
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-cp="again">Take another practice final</button><button class="btn pri" data-cp="close">Back to the map</button></div>`;
+  b.append(d)}
+ tex(b)}
+function itemEl(it){
+ const d=document.createElement('div');d.className='box';
+ const pill=it.status==='right'?'<span class="pill right">Correct</span>':it.status==='wrong'?(resolved(it)?'<span class="pill right">Recovered</span>':'<span class="pill wrong">Missed · 3 more</span>'):'';
+ d.innerHTML=`<div class="ex-h"><span></span> ${pill}</div><div class="txt prob"></div>`;
+ d.querySelector('.ex-h span').textContent=it.label;d.querySelector('.prob').textContent=it.problem;
+ const add=h=>d.insertAdjacentHTML('beforeend',h);
+ if(it.status==='open'||it.status==='checking'){
+  if(!it.shown){add(`<label class="small muted" for="a${it.id}">Your answer</label><textarea id="a${it.id}" data-in="${it.id}" placeholder="Work it out on paper, then type your answer or key steps here"></textarea>`);d.querySelector('textarea').value=it.user;
+   add(it.status==='checking'?'<p class="think">Checking your answer…</p>':`<div class="row"><button class="btn pri" data-check="${it.id}">Check my answer</button><button class="btn" data-show="${it.id}">Show solution</button></div>`);
+   if(it.err){add('<p class="small fb wrong"></p>');d.querySelector('.fb').textContent=it.err}}
+  else{add(`<div class="sol"><div class="small muted">Solution</div><div class="txt"></div></div><p class="small" style="margin:10px 0 4px">How did you do?</p><div class="row"><button class="btn pri" data-self="right" data-id="${it.id}">I got it right</button><button class="btn" data-self="wrong" data-id="${it.id}">I missed it</button></div>`);d.querySelector('.sol .txt').textContent=it.solution}
+ }else{
+  if(it.user){add('<div class="small muted" style="margin-top:8px">Your answer</div><div class="txt your"></div>');d.querySelector('.your').textContent=it.user}
+  if(it.feedback){add(`<p class="fb ${it.status}"></p>`);d.querySelector('.fb').textContent=(it.status==='right'?'Correct. ':'Not quite. ')+it.feedback}
+  add('<div class="sol"><div class="small muted">Solution</div><div class="txt"></div></div>');d.querySelector('.sol .txt').textContent=it.solution;
+  if(it.status==='wrong'){const k=document.createElement('div');k.className='kids';
+   if(it.kidsState==='loading')k.innerHTML='<p class="think">Writing 3 more problems of this type…</p>';
+   else if(it.kidsState==='error'){k.innerHTML=`<p class="small"></p><button class="btn" data-more="${it.id}">Get the 3 practice problems</button>`;k.querySelector('p').textContent=it.kerr}
+   else it.kids.forEach(c=>k.append(itemEl(c)));
+   d.append(k)}
+ }
+ return d}
+function rerender(){if(!active||veil.hidden)return;const y=veil.scrollTop;renderSheet(active);veil.scrollTop=y}
+async function mark(it,ok,feedback){it.status=ok?'right':'wrong';it.feedback=feedback||'';
+ if(ok&&it.top&&it.skill){state.sp[it.skill]=state.sp[it.skill]||Date.now();const x=subOf(it.skill);if(x&&passedN(x.n)===x.n.subs.length){state.cp[x.n.id]=Date.now();state.s[x.n.id]='m'}save()}
+ rerender();if(!ok)await more(it)}
+async function more(it){const fn=await getSample();if(!fn){it.kidsState='error';it.kerr='Add your API key in Settings to get the extra practice problems.';rerender();return}
+ it.kidsState='loading';rerender();
+ const prompt=`A learner missed this exercise.\n${it.ctx}\nProblem: ${it.problem}\nCorrect solution: ${it.solution}\nLearner's answer: ${it.user||'(they did not get it and looked at the solution)'}\n${it.feedback?'Grader note: '+it.feedback+'\n':''}
+Write exactly 3 NEW practice problems of the SAME type and the SAME difficulty as this problem (not easier, not harder), aimed at the mistake. Return ONLY a JSON array: [${ITEM},${ITEM},${ITEM}]. Double-check every answer. ${FMT}`;
+ try{const d=await fn.json(prompt,{cache:false});if(!Array.isArray(d)||d.length<3)throw {code:'invalid_json'};it.kids=d.slice(0,3).map((o,i)=>newItem(o,'Practice '+(i+1),it.ctx));it.kidsState=''}
+ catch(e){it.kidsState='error';it.kerr=errText(e)}
+ rerender()}
+async function check(it){const fn=await getSample();if(!fn){it.err='Grading needs an API key. Use "Show solution" and mark yourself, or add a key in Settings.';rerender();return}
+ if(!it.user.trim()){it.err='Type your answer first, or choose Show solution.';rerender();return}
+ it.status='checking';it.err='';rerender();
+ const prompt=`Grade a learner's answer to a math exercise.\nProblem: ${it.problem}\nReference answer: ${it.answer}\nReference solution: ${it.solution}\nLearner's answer: ${it.user}\n
+Grade it the way a careful instructor grades a final exam. Accept equivalent forms, other valid methods and small notation slips. Mark it incorrect for a wrong final value, a missing or invalid key step in a proof, or an answer that does not address the question. Return ONLY JSON: {"correct": true or false, "feedback": "1-2 sentences: what was right, or the specific mistake. Use $...$ for math."}`;
+ try{const g=await fn.json(prompt);await mark(it,g&&g.correct===true,String(g&&g.feedback||''))}
+ catch(e){it.status='open';it.err=errText(e);rerender()}}
+sheet.addEventListener('input',e=>{const t=e.target.closest('[data-in]');if(t)items.get(+t.dataset.in).user=t.value});
+sheet.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.cp==='close')closeSheet();
+ else if(t.dataset.cp==='retry'||t.dataset.cp==='again')generate(active);
+ else if(t.dataset.cp==='settings'){closeSheet();openSettings()}
+ else if(t.dataset.cp==='copy'){navigator.clipboard.writeText(manualPrompt(active)).then(()=>{const m=sheet.querySelector('[data-copied]');if(m)m.hidden=false}).catch(()=>{})}
+ else if(t.dataset.check)check(items.get(+t.dataset.check));
+ else if(t.dataset.show){items.get(+t.dataset.show).shown=true;rerender()}
+ else if(t.dataset.self)mark(items.get(+t.dataset.id),t.dataset.self==='right','');
+ else if(t.dataset.more)more(items.get(+t.dataset.more));
+ else if(t.dataset.sub)openCheckpoint('s:'+t.dataset.sub)});
+
+/* ---------- settings & sign-in ---------- */
+const dv=$('#dlgVeil'),dlg=$('#dlg');
+function openDlg(html){dlg.innerHTML=`<div class="sheet-h">${html.head}<button class="x" data-d="close" aria-label="Close">×</button></div>`+html.body;dv.hidden=false;document.body.style.overflow='hidden';const f=dlg.querySelector('input,button');f&&f.focus()}
+function closeDlg(){dv.hidden=true;document.body.style.overflow=''}
+dv.addEventListener('click',e=>{if(e.target===dv)closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dv.hidden)closeDlg()});
+function openSettings(){const k=lsGet(KEY),m=lsGet(MODEL)||MODELS[0][0];
+ openDlg({head:'<h2 id="dlgTitle">Settings</h2>',body:`
+ <h3>Practice problems</h3>
+ <p class="small">Checkpoints and practice finals are written and graded by Claude using your own Anthropic API key. Get one from the <a href="https://console.anthropic.com/" target="_blank" rel="noopener">Claude Console</a>. Your key is stored only in this browser and is sent only to Anthropic, never to this site. Without a key you can still copy any checkpoint as a prompt for Claude.ai.</p>
+ <label class="small muted" for="kIn">API key</label><input id="kIn" type="password" autocomplete="off" value="${esc(k)}" placeholder="sk-ant-…" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;margin:4px 0 10px">
+ <label class="small muted" for="mIn">Model</label><select id="mIn" style="width:100%;margin:4px 0 12px">${MODELS.map(([v,l])=>`<option value="${v}" ${v===m?'selected':''}>${esc(l)}</option>`).join('')}</select>
+ <div class="row"><button class="btn pri" data-d="savekey">Save</button>${k?'<button class="btn" data-d="dropkey">Remove key</button>':''}</div><p class="small" data-msg hidden></p>
+ <h3>Your progress</h3>
+ ${sb?(me?`<p class="small">Signed in as <b>${esc(me.email)}</b>. Progress syncs to your account.</p><div class="row"><button class="btn" data-d="signout">Sign out</button><button class="btn" data-d="delete">Delete my saved progress</button></div>`:`<p class="small">You're not signed in, so progress is saved in this browser only.</p><button class="btn pri" data-d="signin">Sign in or create an account</button>`):'<p class="small">Progress is saved in this browser. Download it to move it to another device or keep a backup.</p>'}
+ <div class="row" style="margin-top:10px"><button class="btn" data-d="export">Download progress file</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Load progress file<input type="file" accept="application/json,.json" data-d="import" hidden></label></div>
+ <p class="small" style="margin-top:18px"><a href="privacy.html">Privacy</a></p>`})}
+function openSignIn(){if(!sb)return;
+ if(me){openSettings();return}
+ openDlg({head:'<h2 id="dlgTitle">Sign in</h2>',body:`<p>Enter your email and we'll send you a sign-in link. New here? The same link creates your account. Any progress already in this browser is kept.</p>
+ <form data-d="otp"><label class="small muted" for="eIn">Email</label><input id="eIn" type="email" required autocomplete="email" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;margin:4px 0 12px"><button class="btn pri" type="submit">Email me a link</button></form><p class="small" data-msg hidden></p>
+ <p class="small muted" style="margin-top:14px">We store your email and your progress, nothing else. <a href="privacy.html">Privacy</a></p>`})}
+function msg(t,bad){const m=dlg.querySelector('[data-msg]');if(m){m.hidden=false;m.textContent=t;m.style.color=bad?'var(--bad)':'var(--ok)'}}
+$('#setBtn').onclick=openSettings;$('#acctBtn').onclick=openSignIn;
+dlg.addEventListener('submit',async e=>{e.preventDefault();const email=$('#eIn').value.trim();if(!email)return;
+ msg('Sending…');const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+ error?msg('Could not send the link: '+error.message,true):msg('Check your email for the sign-in link. You can close this.')});
+dlg.addEventListener('change',e=>{if(e.target.dataset.d!=='import')return;const f=e.target.files[0];if(!f)return;
+ f.text().then(t=>{const d=JSON.parse(t);if(!d||typeof d!=='object'||!d.s)throw 0;undoSnap=JSON.parse(JSON.stringify(state));adopt(merge(d,state));save();closeDlg();toast('Progress loaded',true)}).catch(()=>toast('That file is not a progress file',false))});
+dlg.addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
+ if(a==='close')closeDlg();
+ else if(a==='savekey'){const k=$('#kIn').value.trim();if(k&&!k.startsWith('sk-')){msg('That does not look like an Anthropic API key.',true);return}lsSet(KEY,k);lsSet(MODEL,$('#mIn').value);msg(k?'Saved. Checkpoints will use your key.':'Saved.')}
+ else if(a==='dropkey'){lsSet(KEY,'');openSettings();msg('Key removed from this browser.')}
+ else if(a==='signin')openSignIn();
+ else if(a==='signout'){await sb.auth.signOut();closeDlg();toast('Signed out. Progress stays in this browser.',false)}
+ else if(a==='delete'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete for good';return}
+  const {error}=await sb.from('progress').delete().eq('user_id',me.id);error?msg('Could not delete: '+error.message,true):msg('Your saved progress was deleted from the server.')}
+ else if(a==='export'){const blob=new Blob([JSON.stringify(state,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='math-skill-web-progress.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+});
+
+/* ---------- boot ---------- */
+theme();
+fetch('skills.json').then(r=>r.json()).then(d=>{D=d;layout();buildIndex();$('#sub').textContent=`${D.nodes.length} topics and ${D.nodes.reduce((a,n)=>a+n.subs.length,0).toLocaleString()} skills, from counting to research math`;
+ renderPanel();if(view.w)fit(false);draw();initAccount();
+}).catch(()=>{panel.innerHTML='<p>The skill map could not load. Reload the page to try again.</p>'});
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+</body>
+</html>
