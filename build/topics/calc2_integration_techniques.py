@@ -229,6 +229,10 @@ L_SINCOS = {
 # =====================================================================
 # 4. Powers of tangent and secant
 # =====================================================================
+def _pw(fn, n):
+    return '' if n == 0 else '%s x\\,' % fn if n == 1 else '%s^{%d}x\\,' % (fn, n)
+
+
 def g_tansec(r, tier):
     if tier == 1:
         if r.random() < 0.5:
@@ -236,17 +240,17 @@ def g_tansec(r, tier):
             f = sp.tan(x) ** m * sp.sec(x) ** (2 * j)
             G = sp.integrate(sp.expand(u ** m * (1 + u ** 2) ** (j - 1)), u); F = G.subs(u, sp.tan(x))
             sol = ('The power of secant is **even**, so save $\\sec^2x$ (it is the derivative of $\\tan x$) and convert the rest with $\\sec^2x = 1 + \\tan^2x$.\n'
-                   '$$%s = \\tan^{%d}x\\,(1+\\tan^2x)^{%d}\\,\\sec^2x$$\n'
+                   '$$%s = %s\\sec^2x$$\n'
                    'Let $u = \\tan x$, $du = \\sec^2x\\,dx$: $$\\int u^{%d}(1+u^2)^{%d}\\,du = %s$$\n'
-                   'Back-substitute: $$%s + C$$') % (L(f), m, j - 1, m, j - 1, L(G), L(F))
+                   'Back-substitute: $$%s + C$$') % (L(f), _pw('\\tan', m) + ('(1+\\tan^2x)^{%d}\\,' % (j - 1) if j > 1 else ''), m, j - 1, L(G), L(F))
             return P(1, 'tansec-evensec', ask(f), ANTI(F, f), sol)
         k = r.choice([0, 1]); n = r.choice([1, 2, 3])
         f = sp.tan(x) ** (2 * k + 1) * sp.sec(x) ** n
         G = sp.integrate(sp.expand((u ** 2 - 1) ** k * u ** (n - 1)), u); F = G.subs(u, sp.sec(x))
         sol = ('The power of tangent is **odd**, so save $\\sec x\\tan x$ (the derivative of $\\sec x$) and convert the remaining tangents with $\\tan^2x = \\sec^2x - 1$.\n'
-               '$$%s = (\\sec^2x-1)^{%d}\\sec^{%d}x\\,(\\sec x\\tan x)$$\n'
+               '$$%s = %s(\\sec x\\tan x)$$\n'
                'Let $u = \\sec x$, $du = \\sec x\\tan x\\,dx$: $$\\int (u^2-1)^{%d}u^{%d}\\,du = %s$$\n'
-               'Back-substitute: $$%s + C$$') % (L(f), k, n - 1, k, n - 1, L(G), L(F))
+               'Back-substitute: $$%s + C$$') % (L(f), ('(\\sec^2x-1)^{%d}\\,' % k if k else '') + _pw('\\sec', n - 1), k, n - 1, L(G), L(F))
         return P(1, 'tansec-oddtan', ask(f), ANTI(F, f), sol)
     fam = r.choice(['tan2', 'tan3', 'sec3', 'tan4', 'def'])
     if fam == 'tan2':

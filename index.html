@@ -96,6 +96,7 @@ input.ans{width:100%;height:46px;border:1px solid var(--line);border-radius:10px
 .choices{display:grid;gap:8px;margin:10px 0 12px}
 .choice{text-align:start;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;min-height:44px}
 .choice[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}.choice p{margin:0}
+.graph{display:block;width:100%;max-width:420px;height:auto;margin:10px 0;color:var(--ink)}.graph text{font:12px system-ui,sans-serif;fill:var(--muted)}
 .tbl{border-collapse:collapse;margin:8px 0;font-size:15px}.tbl td,.tbl th{border:1px solid var(--line);padding:6px 10px;text-align:left}
 .tabs{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line);margin:14px 0 0}
 .tabs a{padding:6px 14px;border-radius:99px;background:var(--soft);color:inherit;text-decoration:none;font-size:14px;min-height:36px;display:inline-flex;align-items:center}
@@ -419,9 +420,13 @@ function renderPanel(){
   <details><summary class="small">Full roadmap in order (${rm.length})</summary><ul class="list">${rm.map(n=>item(n.id)).join('')}</ul></details>
   <button class="link small" data-act="cleargoal">Clear goal</button></div>`}
  const lv=['School','Undergraduate','Graduate'];
- const crow=c=>{const cs=cstats(c);let rd=0;for(const t of c.topics)rd+=readyN(byId[t]);return `<li><a class="lrow" href="#/course/${c.id}" style="display:block"><span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}${rd?` <span class="tag">${rd===cs.tot?'lessons ready':'lessons in progress'}</span>`:''}</span><span class="small muted">${cs.pct}%</span></span>${bar(cs.ok,cs.tot,P.ink)}</a></li>`};
+ const crow=c=>{const cs=cstats(c);let rd=0;for(const t of c.topics)rd+=readyN(byId[t]);return `<li><a class="lrow" href="#/course/${c.id}" style="display:block"><span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}${rd?` <span class="tag">${rd===cs.tot?'lessons ready':'lessons in progress'}</span>`:''}</span><span class="small muted">${cs.pct}%</span></span>${bar(cs.ok,cs.tot,P.ink)}<span class="small muted" style="display:block;margin-top:3px">Lessons built: ${rd} of ${cs.tot}</span>${bar(rd,cs.tot,'var(--ok)')}</a></li>`};
+ const seenT=new Set(),lvBuilt=lv.map(l=>{let a=0,b=0;for(const c of D.courses.filter(c=>c.level===l))for(const t of c.topics){if(seenT.has(t))continue;seenT.add(t);a+=readyN(byId[t]);b+=byId[t].subs.length}return {l,a,b}});
+ const buildCard=`<div class="card" aria-label="Lesson build progress"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Lessons built</b><span class="small"><b>${nrd.toLocaleString()}</b> of ${nsub.toLocaleString()} skills (${Math.round(nrd/nsub*1000)/10}%)</span></div>${bar(nrd,nsub,'var(--ok)')}
+  <div class="small muted" style="margin-top:6px">${lvBuilt.map(x=>`${x.l}: ${x.a} of ${x.b}`).join(' · ')}</div></div>`;
  panel.innerHTML=`<h2>Your map of mathematics</h2>
  <p class="muted small" style="margin-top:0">${tot} topics and ${nsub.toLocaleString()} skills, from counting to research math. ${nrd.toLocaleString()} skills have full lessons and practice so far, with more added course by course. Tap a topic on the map, or open a course below.</p>
+ ${buildCard}
  <div class="big"><div><b>${nok}</b>skills verified</div><div><b>${cm}</b>topics mastered</div><div><b>${cr}</b>rusty</div><div><b>${rdy.length}</b>ready</div></div>
  <h3>Courses</h3>${lv.map((l,i)=>`<details ${i===1?'open':''}><summary class="small" style="min-height:32px">${l} (${D.courses.filter(c=>c.level===l).length})</summary><ul class="list">${D.courses.filter(c=>c.level===l).map(crow).join('')}</ul></details>`).join('')}
  ${goalHtml||'<p class="small" style="margin-top:16px">Or pick any destination topic (say, Galois theory) and choose <b>Set as goal</b>: the map lights up every topic on the way there, in order.</p>'}
@@ -490,6 +495,21 @@ async function loadContent(t){if(t in CONTENT)return CONTENT[t];CONTENT[t]=await
 function bankOf(t,k){const c=CONTENT[t];return c&&c.skills[k]?c.skills[k].problems:[]}
 
 /* rich text: **bold**, lists, tables, $math$ */
+/* [[graph {...}]] -> SVG. Spec: x:[min,max], y:[min,max], curves:[[[x,y],...],...], dots:[[x,y,open]], vlines:[x], hlines:[y], labels:[[x,y,"text"]], grid:step */
+function graphSVG(g){const W=400,H=300,pad=26,[x0,x1]=g.x,[y0,y1]=g.y;
+ const X=v=>pad+(v-x0)/(x1-x0)*(W-2*pad),Y=v=>H-pad-(v-y0)/(y1-y0)*(H-2*pad);let o='';
+ const gs=g.grid||1;for(let v=Math.ceil(x0/gs)*gs;v<=x1+1e-9;v+=gs)o+=`<line x1="${X(v)}" y1="${Y(y0)}" x2="${X(v)}" y2="${Y(y1)}" stroke="currentColor" stroke-opacity="0.08"/>`;
+ for(let v=Math.ceil(y0/gs)*gs;v<=y1+1e-9;v+=gs)o+=`<line x1="${X(x0)}" y1="${Y(v)}" x2="${X(x1)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity="0.08"/>`;
+ if(y0<=0&&y1>=0)o+=`<line x1="${X(x0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(0)}" stroke="currentColor" stroke-opacity="0.6"/>`;
+ if(x0<=0&&x1>=0)o+=`<line x1="${X(0)}" y1="${Y(y0)}" x2="${X(0)}" y2="${Y(y1)}" stroke="currentColor" stroke-opacity="0.6"/>`;
+ const tk=g.ticks||gs;for(let v=Math.ceil(x0/tk)*tk;v<=x1+1e-9;v+=tk)if(Math.abs(v)>1e-9)o+=`<text x="${X(v)}" y="${Math.min(H-6,Y(Math.max(y0,Math.min(0,y1)))+14)}" text-anchor="middle">${+v.toFixed(2)}</text>`;
+ for(let v=Math.ceil(y0/tk)*tk;v<=y1+1e-9;v+=tk)if(Math.abs(v)>1e-9)o+=`<text x="${Math.max(12,X(Math.max(x0,Math.min(0,x1)))-5)}" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`;
+ for(const v of g.vlines||[])o+=`<line x1="${X(v)}" y1="${Y(y0)}" x2="${X(v)}" y2="${Y(y1)}" stroke="currentColor" stroke-dasharray="5 4" stroke-opacity="0.55"/>`;
+ for(const v of g.hlines||[])o+=`<line x1="${X(x0)}" y1="${Y(v)}" x2="${X(x1)}" y2="${Y(v)}" stroke="currentColor" stroke-dasharray="5 4" stroke-opacity="0.55"/>`;
+ for(const c of g.curves||[])o+=`<polyline clip-path="url(#gc)" fill="none" stroke="#2f6fd6" stroke-width="2.4" stroke-linejoin="round" points="${c.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
+ for(const d of g.dots||[])o+=`<circle cx="${X(d[0])}" cy="${Y(d[1])}" r="4.5" stroke="#2f6fd6" stroke-width="2" fill="${d[2]?'var(--bg)':'#2f6fd6'}"/>`;
+ for(const l of g.labels||[])o+=`<text x="${X(l[0])}" y="${Y(l[1])}" style="fill:var(--ink)">${esc(l[2])}</text>`;
+ return `<svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g.alt||'Graph')}"><defs><clipPath id="gc"><rect x="${pad}" y="${pad}" width="${W-2*pad}" height="${H-2*pad}"/></clipPath></defs>${o}</svg>`}
 function md(t){
  const lines=String(t||'').split('\n');let h='',i=0;
  const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
@@ -501,7 +521,8 @@ function md(t){
   if(/^\s*- /.test(ln)){let li='';while(i<lines.length&&/^\s*- /.test(lines[i])){li+=`<li>${inl(lines[i].replace(/^\s*- /,''))}</li>`;i++}h+=`<ul>${li}</ul>`;continue}
   if(/^\s*\d+\. /.test(ln)){let li='';while(i<lines.length&&/^\s*\d+\. /.test(lines[i])){li+=`<li>${inl(lines[i].replace(/^\s*\d+\. /,''))}</li>`;i++}h+=`<ol>${li}</ol>`;continue}
   if(!ln.trim()){i++;continue}
-  let p=[];while(i<lines.length&&lines[i].trim()&&!/^\s*(\||- |\d+\. )/.test(lines[i])){p.push(inl(lines[i]));i++}
+  const gm=ln.match(/^\s*\[\[graph (.*)\]\]\s*$/);if(gm){try{h+=graphSVG(JSON.parse(gm[1]))}catch(e){h+='<p class="small muted">(graph failed to load)</p>'}i++;continue}
+  let p=[];while(i<lines.length&&lines[i].trim()&&!/^\s*(\||- |\d+\. |\[\[graph )/.test(lines[i])){p.push(inl(lines[i]));i++}
   h+=`<p>${p.join('<br>')}</p>`}
  return h}
 
@@ -516,10 +537,25 @@ function normIn(s){s=String(s).trim().replace(/[−–]/g,'-').replace(/×|·/g,
  return s}
 const comp=s=>math.compile(normIn(s));
 function real(v,loose){if(v&&typeof v==='object'){if(math.isComplex(v))return Math.abs(v.im)<1e-9||loose?v.re:NaN;try{v=Number(v)}catch(e){return NaN}}return typeof v==='number'?v:NaN}
+function numOf(t){t=t.trim();if(/^[+]?(inf|infinity|oo|∞)$/i.test(t))return Infinity;if(/^-(inf|infinity|oo|∞)$/i.test(t))return -Infinity;const v=real(comp(t).evaluate({}));if(!isFinite(v))throw 0;return v}
+function parseInterval(s){s=s.replace(/\s+/g,' ').trim().replace(/^x\s*(∈|in|=)\s*/i,'');
+ if(/^(all real|all reals|r|ℝ|\(-?∞?\)|everything)/i.test(s)&&!/,/.test(s))return {lo:-Infinity,hi:Infinity,lc:false,rc:false};
+ let m=s.match(/^([\[(])\s*(.+?)\s*,\s*(.+?)\s*([\])])$/);if(m)return {lo:numOf(m[2]),hi:numOf(m[3]),lc:m[1]==='[',rc:m[4]===']'};
+ m=s.match(/^\{\s*(.+?)\s*\}$/)||s.match(/^(?!.*[<>≤≥,])(.+)$/);if(m){const v=numOf(m[1]);return {lo:v,hi:v,lc:true,rc:true}}
+ m=s.match(/^(.+?)\s*(<=|≤|<)\s*x\s*(<=|≤|<)\s*(.+)$/);if(m)return {lo:numOf(m[1]),hi:numOf(m[4]),lc:m[2]!=='<',rc:m[3]!=='<'};
+ m=s.match(/^x\s*(<=|≤|<)\s*(.+)$/);if(m)return {lo:-Infinity,hi:numOf(m[2]),lc:false,rc:m[1]!=='<'};
+ m=s.match(/^x\s*(>=|≥|>)\s*(.+)$/);if(m)return {lo:numOf(m[2]),hi:Infinity,lc:m[1]!=='>',rc:false};
+ throw 0}
 function grade(ans,raw,choice){
  if(ans.kind==='choice'){if(choice==null)return {err:'Pick an answer first.'};return {ok:choice===ans.correct}}
  if(ans.kind==='self')return {self:true};
  const s=String(raw||'').trim();if(!s)return {err:'Type your answer first, or choose "I\'m stuck".'};
+ if(ans.kind==='interval'){let u;try{u=parseInterval(s)}catch(e){return {err:'Type an interval like [-1, 3) or (-inf, 2], a single number like 5, or "all reals".'}}
+  const lo=ans.lo==null?-Infinity:ans.lo,hi=ans.hi==null?Infinity:ans.hi,eq=(a,b)=>a===b||(isFinite(a)&&isFinite(b)&&Math.abs(a-b)<=1e-4*Math.max(1,Math.abs(b)));
+  if(!eq(u.lo,lo)||!eq(u.hi,hi))return {ok:false};
+  return {ok:(isFinite(lo)?u.lc===ans.lc:true)&&(isFinite(hi)?u.rc===ans.rc:true)}}
+ if(ans.kind==='num'&&ans.inf)return {ok:/^\+?\s*(inf|infinity|infinite|oo|∞)/i.test(s)};
+ if(ans.kind==='num'&&/^\+?\s*(inf|infinity|infinite|oo|∞)$/i.test(s))return {ok:false};
  if(ans.kind==='numdiv'&&/diverg|^div|infinit|^inf|∞/i.test(s))return {ok:ans.value==null};
  if(ans.kind==='numdiv'&&ans.value==null)return {ok:false};
  if(ans.kind==='num'||ans.kind==='numdiv'){let v;try{v=real(comp(s).evaluate({}))}catch(e){return {err:'I couldn\'t read that number. Try something like 0.5, 3/4, pi/2 or ln(2).'}}
@@ -536,13 +572,14 @@ function grade(ans,raw,choice){
  if(ans.kind==='antideriv')return {ok:ds.every(([d,b])=>Math.abs(d-ds[0][0])<=tol(b)+1e-6)};
  return {ok:ds.every(([d,b])=>Math.abs(d)<=tol(b))}}
 function texOf(s){try{return math.parse(normIn(s)).toTex({parenthesis:'auto',implicit:'hide'})}catch(e){return null}}
-const HINT={antideriv:'Type an expression in x, like x*e^x - e^x or ln|x+1| + 2arctan(x/3). The + C is optional.',expr:'Type an expression in x.',num:'Type a number or an exact value, like 0.6667, 2/3, pi/4 or ln(2).',numdiv:'Type a number or exact value, like 1/2 or pi/4, or type "diverges".'};
+const HINT={antideriv:'Type an expression in x, like x*e^x - e^x or ln|x+1| + 2arctan(x/3). The + C is optional.',expr:'Type an expression in x.',num:'Type a number or an exact value, like 0.6667, 2/3, pi/4 or ln(2).',numdiv:'Type a number or exact value, like 1/2 or pi/4, or type "diverges".',interval:'Type an interval like [-1, 3) or (-inf, 2]. Use a square bracket when the endpoint is included. Type "all reals" for (-inf, inf), or a single number if it converges at only one point.'};
+HINT.numinf='Type a number like 2 or 1/3, or type "infinity".';
 
 /* ---------- problem drawing ---------- */
 function seenGet(){try{return JSON.parse(localStorage.getItem('mathweb.seen')||'{}')}catch(e){return {}}}
 function seenAdd(key,id){const s=seenGet();const a=(s[key]||[]).filter(v=>v!==id);a.push(id);s[key]=a.slice(-80);try{localStorage.setItem('mathweb.seen',JSON.stringify(s))}catch(e){}}
-function pickProblems(src,filt,n,used){const all=bankOf(src.t,src.k);const sn=seenGet()[src.t+'/'+src.k]||[];
- let c=all.filter(filt);if(!c.length)c=all.slice();
+function pickProblems(src,filt,n,used,strict){const all=bankOf(src.t,src.k);const sn=seenGet()[src.t+'/'+src.k]||[];
+ let c=all.filter(p=>filt(p)&&!used.has(p.id));if(strict){n=Math.min(n,c.length)}else{if(!c.length)c=all.filter(filt);if(!c.length)c=all.slice()}
  const score=p=>(used.has(p.id)?1e6:0)+(sn.includes(p.id)?1e3+sn.indexOf(p.id):0)+Math.random();
  const pick=c.map(p=>[score(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(x=>x[1]);
  pick.forEach(p=>{used.add(p.id);seenAdd(src.t+'/'+src.k,p.id)});return pick}
@@ -556,7 +593,7 @@ function itemHTML(it){
  const a=it.p.ans,auto=!['self','choice'].includes(a.kind);
  let h=`<div class="box" id="it-${it.id}" data-pid="${esc(it.p.id)}"><div class="ex-h">${esc(it.label)} ${pill(it)}</div><div class="txt">${md(it.p.q)}</div>`;
  if(it.status==='open'){
-  if(auto){h+=`<label class="small muted" for="in-${it.id}">Your answer</label><input class="ans" id="in-${it.id}" data-in="${it.id}" autocomplete="off" spellcheck="false" value="${esc(it.user)}" placeholder="${a.kind.startsWith('num')?'e.g. 3/4':'e.g. x*e^x - e^x'}"><div class="prev" id="pv-${it.id}"></div><p class="small muted" style="margin:4px 0 10px">${esc(HINT[a.kind]||'')}</p>
+  if(auto){h+=`<label class="small muted" for="in-${it.id}">Your answer</label><input class="ans" id="in-${it.id}" data-in="${it.id}" autocomplete="off" spellcheck="false" value="${esc(it.user)}" placeholder="${a.kind==='interval'?'e.g. [-1, 3)':a.kind.startsWith('num')?'e.g. 3/4':'e.g. x*e^x - e^x'}"><div class="prev" id="pv-${it.id}"></div><p class="small muted" style="margin:4px 0 10px">${esc(HINT[a.inf!==undefined?'numinf':a.kind]||'')}</p>
    <div class="row"><button class="btn pri" data-check="${it.id}">Check my answer</button><button class="btn" data-stuck="${it.id}">I'm stuck, show me</button></div>`}
   else if(a.kind==='choice'){h+=`<div class="choices" role="radiogroup">${a.options.map((o,i)=>`<button class="choice" role="radio" aria-checked="${it.choice===i}" data-pick="${it.id}" data-i="${i}">${md(o)}</button>`).join('')}</div><div class="row"><button class="btn pri" data-check="${it.id}">Check my answer</button></div>`}
   else if(!it.shown){h+=`<label class="small muted" for="in-${it.id}">Your work (optional)</label><textarea id="in-${it.id}" data-in="${it.id}" placeholder="Work it out on paper or here, then reveal the answer.">${esc(it.user)}</textarea><div class="row"><button class="btn pri" data-done="${it.id}">I'm done, show the answer</button></div>`}
@@ -564,14 +601,15 @@ function itemHTML(it){
   if(it.err)h+=`<p class="small fb wrong">${esc(it.err)}</p>`}
  else{
   h+=`<p class="fb ${it.status}">${it.status==='right'?'Correct!':it.gaveUp?'Here\'s how it goes.':'Not quite.'}</p>`;
-  if(it.user&&a.kind!=='self'){const tx=auto&&texOf(it.user);h+=`<div class="small muted">Your answer</div><div class="txt">${tx?'\\('+esc(tx)+'\\)':esc(it.user)}</div>`}
+  if(it.user&&a.kind!=='self'){const tx=auto&&a.kind!=='interval'&&!a.kind.startsWith('num')&&texOf(it.user);h+=`<div class="small muted">Your answer</div><div class="txt">${tx?'\\('+esc(tx)+'\\)':esc(it.user)}</div>`}
   if(a.kind==='choice'&&it.choice!=null)h+=`<div class="small muted">Your answer</div><div class="txt">${md(a.options[it.choice])}</div>`;
   h+=`<div class="sol"><div class="small muted">Answer</div><div class="txt">${md(a.show)}</div><div class="small muted" style="margin-top:10px">Explanation</div><div class="txt">${md(it.p.sol)}</div></div>`;
   if(it.status==='wrong')h+=`<div class="kids"><p class="small muted" style="margin:0 0 6px">Three more of the same kind. Get these and you've got it.</p>${it.kids.map(itemHTML).join('')}</div>`}
  return h+'</div>'}
 function mark(it,ok,gaveUp){it.status=ok?'right':'wrong';it.gaveUp=!!gaveUp;it.err='';
  if(!ok){const used=new Set([...ITEMS.values()].filter(x=>x.src.t===it.src.t&&x.src.k===it.src.k).map(x=>x.p.id));
-  const same=p=>p.tier===it.p.tier&&p.type===it.p.type;let ps=pickProblems(it.src,same,3,used);
+  const same=p=>p.tier===it.p.tier&&p.type===it.p.type;let ps=pickProblems(it.src,same,3,used,true);
+  if(ps.length<3)ps=ps.concat(pickProblems(it.src,p=>p.tier===it.p.tier,3-ps.length,used,true));
   if(ps.length<3)ps=ps.concat(pickProblems(it.src,p=>p.tier===it.p.tier,3-ps.length,used));
   it.kids=ps.map((p,i)=>mkItem(p,'Practice '+(i+1),it.src))}
  if(ok&&it.top){const k=it.src.t+'/'+it.src.k;if(!state.sp[k]){state.sp[k]=Date.now();topicDone(it.src.t)}save()}}
@@ -619,7 +657,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.dataset.restart){const s=SESS[t.dataset.restart];delete SESS[s.key];route();}
  else if(t.dataset.start){const s=SESS[t.dataset.start];s.started=true;renderSess(s)}});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.in)return;const it=ITEMS.get(+t.dataset.in);if(!it)return;it.user=t.value;
- if(t.tagName==='INPUT'&&!it.p.ans.kind.startsWith('num')){clearTimeout(t._pv);t._pv=setTimeout(()=>{const pv=document.getElementById('pv-'+it.id);if(!pv)return;const tx=t.value.trim()&&texOf(t.value);pv.textContent=tx?'\\('+tx+'\\)':'';if(tx)tex(pv)},250)}});
+ if(t.tagName==='INPUT'&&!it.p.ans.kind.startsWith('num')&&it.p.ans.kind!=='interval'){clearTimeout(t._pv);t._pv=setTimeout(()=>{const pv=document.getElementById('pv-'+it.id);if(!pv)return;const tx=t.value.trim()&&texOf(t.value);pv.textContent=tx?'\\('+tx+'\\)':'';if(tx)tex(pv)},250)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.in&&e.target.tagName==='INPUT'){const b=document.querySelector(`[data-check="${e.target.dataset.in}"]`);if(b)b.click()}});
 function rerenderOf(it){for(const s of Object.values(SESS)){let hit=false;walk(sessItems(s),x=>{if(x===it)hit=true});if(hit){renderSess(s);return}}}
 
@@ -641,7 +679,7 @@ async function route(){
 addEventListener('hashchange',route);
 function coursePage(c){const cs=cstats(c),ex=state.ex[c.id];let tot=0,rd=0;for(const t of c.topics){tot+=byId[t].subs.length;rd+=readyN(byId[t])}
  showPage(crumbs([[c.name]])+`<div class="chips"><span class="chip">${esc(c.level)} course</span></div><h1>${esc(c.name)}</h1>
- <div class="big"><div><b>${cs.pct}%</b>verified</div><div><b>${cs.ok}</b>of ${cs.tot} skills</div><div><b>${rd}</b>lessons ready</div>${ex?`<div><b>${ex.last}/${ex.n}</b>last final</div><div><b>${ex.best}/${ex.n}</b>best</div>`:''}</div>${bar(cs.ok,cs.tot,P.ink)}
+ <div class="big"><div><b>${cs.pct}%</b>verified</div><div><b>${cs.ok}</b>of ${cs.tot} skills</div><div><b>${rd}</b>of ${tot} lessons built</div>${ex?`<div><b>${ex.last}/${ex.n}</b>last final</div><div><b>${ex.best}/${ex.n}</b>best</div>`:''}</div>${bar(cs.ok,cs.tot,P.ink)}<div class="small muted" style="margin-top:8px">Lessons built: ${rd} of ${tot} (${Math.round(rd/tot*100)}%)</div>${bar(rd,tot,'var(--ok)')}
  <div class="card"><b>Practice final</b><p class="small" style="margin:4px 0 10px">${rd?`10 problems at final-exam difficulty, drawn from ${rd===tot?'every skill in the course':'the '+rd+' skills with lessons so far'}, aimed at the ones you haven't verified. Every miss adds 3 more of the same kind.`:'Available once this course\'s lessons are written.'}</p>${rd?`<a class="btn pri" href="#/final/${c.id}">Take a practice final</a>`:''}</div>
  ${c.topics.map(t=>{const n=byId[t];return `<div class="sec"><h2><a href="#/topic/${t}">${esc(n.name)}</a> <span class="small muted">${passedN(n)} of ${n.subs.length} verified</span></h2><ul class="list">${n.subs.map(s=>skillRow(t,s)).join('')}</ul></div>`}).join('')}`)}
 async function topicPage(n){const s=st(n.id),rd=readyN(n),inC=D.courses.filter(c=>c.topics.includes(n.id)),key='mix:'+n.id;
