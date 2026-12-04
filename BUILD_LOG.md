@@ -30,3 +30,17 @@ One entry per build run: what got built, and anything worth knowing.
 - Graphs used for the extreme value theorem, curve sketching (reading the graph of f') and the sketch model answers.
 - Graph convention reminder: open dots mean "not on the graph", so mark extrema and inflection points with filled dots.
 - Next up: Calc 2 parametric & polar, then Precalculus.
+
+## 2026-12-04 (nightly build)
+- Built Calculus of parametric & polar curves (14), Functions in depth (10) and Transformations of graphs (6).
+  30 skills, 720 problems. Calculus 2 is now complete (97 of 97), and Precalculus has started (16 of 123).
+  Lessons built: 163 of 1848 (8.8%).
+- Gotcha: SymPy's `Integral(...).evalf()` is only accurate to about 3 digits when the integrand has an absolute
+  value (like the speed |sin 2t|). `calc2_parametric.py` has a `num_integral` helper that uses mpmath quad split at
+  multiples of pi/4 instead. Use it (or something like it) for any numeric integral with a kink.
+- Graph problems: domain/range from a segment with open or filled ends, intervals of increase from a polyline,
+  cubics with labeled turning points, parent function identification, and equations from transformed graphs
+  (asymptotes drawn with `vlines`/`hlines`, which render dashed).
+- EXPR answers with square roots, logs or reciprocals pass `pts=` inside the domain (see `domain_pts` in
+  `precalc_transforms.py`); the default test points 0.23 to 0.86 can fall outside it.
+- Next up: Precalculus polynomial functions, rational expressions, exponentials & logarithms.
