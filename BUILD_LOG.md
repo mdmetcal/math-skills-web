@@ -10,3 +10,15 @@ One entry per build run: what got built, and anything worth knowing.
 - Moved generators into `build/`, added `build/check.py`, `build/next.py`, and CLAUDE.md for the nightly builds.
 - Next up: Calculus 1 (limits, derivatives, transcendental functions, applications of derivatives), then the last
   14 Calc 2 skills (parametric & polar).
+
+## 2026-12-04 (nightly build)
+- Built Calculus 1: Limits & continuity (13), Derivatives (14), Calculus of transcendental functions (8).
+  35 skills, 840 problems. Lessons built: 118 of 1848 (6.4%). Calculus 1 is now 47 of 62.
+- First modules to use graphs in problems (limits from graphs, discontinuity types, derivatives from graphs).
+  The graph check in `check.py` stopped at the first `]]` inside a graph's point arrays and failed every
+  graph; it now matches up to the end of the line, like the site's renderer does.
+- Grader: "DNE", "does not exist" and "undefined" now count as the "diverges" answer, since limit problems
+  ask students to type DNE. Added grader test cases for it.
+- Gotcha for later modules: answers with huge values (like 32(4x + 7)^7) fail the "wrong answer is rejected"
+  check because adding x^2 is inside the relative tolerance. Keep coefficients and exponents modest.
+- Next up: Applications of derivatives (last Calc 1 topic), then Calc 2 parametric & polar.
