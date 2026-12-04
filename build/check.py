@@ -54,7 +54,8 @@ INTERVAL_CASES=[({'kind':'interval','lo':-1,'hi':3,'lc':True,'rc':False},['[-1,3
    ({'kind':'interval','lo':0.5,'hi':1.5,'lc':False,'rc':True},['(1/2, 3/2]'],['(0.5,1.5)']),
    ({'kind':'num','value':None,'inf':True},['infinity','∞','inf','oo'],['5']),
    ({'kind':'num','value':2,'inf':False},['2','4/2'],['infinity','3']),
-   ({'kind':'numdiv','value':None},['diverges'],['3'])]
+   ({'kind':'numdiv','value':None},['diverges','DNE','dne','does not exist','D.N.E.'],['3']),
+   ({'kind':'numdiv','value':2,'tol':5e-4},['2'],['DNE','does not exist'])]
 
 JS = r"""async(t)=>{const c=await (await fetch('content/'+t+'.json')).json();let n=0,bad=[],tex=0,texbad=[];
  const seg=s=>{const out=[];if(!s)return out;const re=/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g;let m;while((m=re.exec(s)))out.push(m[1]||m[2]);return out};
@@ -91,7 +92,7 @@ def static_checks():
             blob = json.dumps(v, ensure_ascii=False)
             if '\u2014' in blob:
                 FAIL.append('%s/%s contains an em dash' % (t, k))
-            for m in re.finditer(r'\[\[graph (.*?)\]\]', blob):
+            for m in re.finditer(r'\[\[graph (.*?)\]\](?=\\n|"|$)', blob):
                 try:
                     g = json.loads(json.loads('"' + m.group(1) + '"'))
                     assert len(g['x']) == 2 and len(g['y']) == 2
