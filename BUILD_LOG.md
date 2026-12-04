@@ -22,3 +22,11 @@ One entry per build run: what got built, and anything worth knowing.
 - Gotcha for later modules: answers with huge values (like 32(4x + 7)^7) fail the "wrong answer is rejected"
   check because adding x^2 is inside the relative tolerance. Keep coefficients and exponents modest.
 - Next up: Applications of derivatives (last Calc 1 topic), then Calc 2 parametric & polar.
+
+## 2026-12-04 (manual run: finish Calculus 1)
+- Started by hand to finish Calculus 1. Limits, Derivatives and Transcendental functions were already live from
+  the nightly run earlier today, so this run built only the last topic: Applications of derivatives (15 skills,
+  360 problems). Calculus 1 is now complete (62 of 62). Lessons built: 133 of 1848 (7.2%).
+- Graphs used for the extreme value theorem, curve sketching (reading the graph of f') and the sketch model answers.
+- Graph convention reminder: open dots mean "not on the graph", so mark extrema and inflection points with filled dots.
+- Next up: Calc 2 parametric & polar, then Precalculus.
