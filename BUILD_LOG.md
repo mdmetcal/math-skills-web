@@ -44,3 +44,20 @@ One entry per build run: what got built, and anything worth knowing.
 - EXPR answers with square roots, logs or reciprocals pass `pts=` inside the domain (see `domain_pts` in
   `precalc_transforms.py`); the default test points 0.23 to 0.86 can fall outside it.
 - Next up: Precalculus polynomial functions, rational expressions, exponentials & logarithms.
+
+## 2026-12-05 (nightly build)
+- Built Polynomial functions & theorems (10), Rational expressions & equations (8) and Exponentials & logarithms (11).
+  29 skills, 696 problems. Precalculus is at 45 of 123 (Algebra 2 shares these topics and is at 39 of 115).
+  Lessons built: 192 of 1848 (10.4%).
+- New helpers in `precalc_polynomials.py` that the later precalc modules import: `dpoly` (descending-order polynomial
+  LaTeX, also takes a coefficient list and a variable name), `lin`, `fac`, `synth` (synthetic division as a markdown
+  table) and `kind_of`, a round-robin chooser for problem types. With plain `r.choice`, a seed sometimes drew one type
+  for all 12 problems in a tier; `kind_of` gives every type its turn.
+- Gotcha: `TIDY` deletes `\frac{1}{1}`, so a solution that writes "ratio of leading coefficients 1 over 1" as a
+  `\frac` loses it. Write such ratios in words or pick values that avoid it.
+- Gotcha: the grader reads `log(...)` as the natural log, so typed answers to "find log_b N" questions are numbers
+  (decimals or exact `ln` expressions), never `log(...)` expressions. Rounded answers use explicit tolerances
+  ("two decimal places" gets 0.006, "nearest cent" 0.011, "nearest whole number" 0.51).
+- Polynomial and rational graph problems scale the leading coefficient (powers of 1/2) so the curve fits a
+  -10..10 window. Logistic curve in the models lesson uses `grid=100`.
+- Next up: Unit circle & trig functions, Trig identities & equations, Law of sines & cosines.
