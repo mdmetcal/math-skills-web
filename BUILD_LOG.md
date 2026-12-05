@@ -61,3 +61,16 @@ One entry per build run: what got built, and anything worth knowing.
 - Polynomial and rational graph problems scale the leading coefficient (powers of 1/2) so the curve fits a
   -10..10 window. Logistic curve in the models lesson uses `grid=100`.
 - Next up: Unit circle & trig functions, Trig identities & equations, Law of sines & cosines.
+
+## 2026-12-05 (manual run: graduate real analysis)
+- Michael asked for graduate real analysis, so this run skipped ahead in the queue. Built Measure & Lebesgue
+  integration (14) and Functional analysis (11): 25 skills, 600 problems. Graduate real analysis is complete
+  (25 of 25). Lessons built: 217 of 1848 (11.7%).
+- Problem mix: tier 1 is auto-checked computation (measures of sets, Lebesgue integrals, MCT/DCT limits, Lp and
+  operator norms, Fourier coefficients, projections, eigenvalues of integral operators) plus true/false checks.
+  Tier 2 adds harder parametrized computations and SELF proof problems with full model proofs (about a third of tier 2).
+- A few answers are verified numerically with mpmath instead of symbolically (the n times integral of x^n g limits,
+  zeta-value integrals, weak limits checked at n = 40). Everything else has SymPy asserts.
+- Gotcha: `TIDY` strips `^{1}` after a letter, which breaks an upper limit like `\int_y^{1}`. Write `\int_y^{\,1}`.
+- Some true/false and proof types have only 2 or 3 problems per tier; retries fall back to the same tier.
+- The regular queue resumes with Unit circle & trig functions.
